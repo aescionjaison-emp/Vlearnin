@@ -1,6 +1,6 @@
 export const BRAND = {
-  name: "VLEARNIN",
-  legalName: "VLEARNIN Academy",
+  name: "VLearnin",
+  legalName: "VLearnin Academy",
   tagline: "The V-Way to Learn, Build & Lead.",
   website: "https://vlearnin.com",
   email: "info@vlearnin.com",
@@ -15,7 +15,7 @@ export const BRAND = {
     sunday: "Sunday: Weekend Bootcamps & Demo Sessions, 9:30 AM–5:00 PM",
   },
   placementDisclaimer:
-    "VLEARNIN provides structured career preparation, portfolio development, resume building, mock interviews, and interview opportunities through our hiring network. Final selection depends on candidate performance and employer recruitment criteria.",
+    "VLearnin provides structured career preparation, portfolio development, resume building, mock interviews, and interview opportunities through our hiring network. Final selection depends on candidate performance and employer recruitment criteria.",
 } as const;
 
 export function buildWhatsAppUrl(message: string): string {

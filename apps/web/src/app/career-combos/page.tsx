@@ -10,7 +10,7 @@ import { ScrollPop } from "@/components/motion/ScrollPop";
 export const metadata: Metadata = {
   title: "Career Accelerator Combos | Dual-Skill Tracks",
   description:
-    "Combine complementary skills with VLEARNIN's four Career Accelerator Combos: Smart Office & AI Starter, Business Analytics Pro, Corporate Finance & IB Master, and Digital Creator & Growth Master.",
+    "Combine complementary skills with VLearnin's four Career Accelerator Combos: Smart Office & AI Starter, Business Analytics Pro, Corporate Finance & IB Master, and Digital Creator & Growth Master.",
 };
 
 export default async function CareerCombosPage() {

@@ -166,7 +166,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     topLocationLabel: BRAND.shortLocation,
     verifyLabel: "Verify Certificate",
     partnershipsLabel: "College Partnerships",
-    hireLabel: "Hire From VLEARNIN",
+    hireLabel: "Hire From VLearnin",
     ctaLabel: "Book Free Demo",
     navLinks: [
       { label: "About Us", href: "/about" },
@@ -187,7 +187,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       description:
         "30-hour hands-on certifications in AI, Business Intelligence, Corporate Finance, and Digital Media.",
       image: "/images/hero-1.jpg",
-      imageAlt: "Confident Indian learners in an instructor-led practical training session at VLEARNIN",
+      imageAlt: "Confident Indian learners in an instructor-led practical training session at VLearnin",
       primaryCta: { label: "Explore Programmes", href: "/courses" },
       secondaryCta: { label: "Book Free Demo", action: "demo" },
     },
@@ -252,14 +252,14 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     demoLabel: "Book Free Demo",
   },
   brandIntro: {
-    eyebrow: "WELCOME TO VLEARNIN",
+    eyebrow: "WELCOME TO VLearnin",
     heading: "Learn With Purpose. Build With Confidence. Lead With Skill.",
     subTagline: "The V-Way to Learn, Build & Lead.",
     description:
-      "VLEARNIN turns classroom knowledge into workplace skill through 30-hour practical certifications and guided mentorship.",
+      "VLearnin turns classroom knowledge into workplace skill through 30-hour practical certifications and guided mentorship.",
     image: "/images/about-campus.jpg",
-    imageAlt: "Practical instructor-led mentorship at VLEARNIN Academy",
-    ctaLabel: "About VLEARNIN",
+    imageAlt: "Practical instructor-led mentorship at VLearnin Academy",
+    ctaLabel: "About VLearnin",
     secondaryLinkLabel: "Our Methodology",
     pillars: [
       {
@@ -304,10 +304,10 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     exploreAllLabel: "View All Career Combos",
   },
   advantagesSection: {
-    eyebrow: "THE VLEARNIN ADVANTAGE",
+    eyebrow: "THE VLearnin ADVANTAGE",
     heading: "Why Learners Choose The V-Way",
     image: "/images/hero-1.jpg",
-    imageAlt: "Small-batch practical mentorship at VLEARNIN",
+    imageAlt: "Small-batch practical mentorship at VLearnin",
     items: [
       {
         num: "01",
@@ -382,7 +382,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   },
   campusSection: {
     eyebrow: "LEARNING ENVIRONMENT",
-    heading: "Experience Practical Learning at VLEARNIN",
+    heading: "Experience Practical Learning at VLearnin",
     description: "Classrooms, analytics labs, creative studios, and mentor spaces.",
     visitLabel: "Visit Rajajinagar Center",
     demoLabel: "Book Free Demo",

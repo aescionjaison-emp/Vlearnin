@@ -16,7 +16,7 @@ export function HeroCarousel() {
 
   return (
     <section
-      aria-label="VLEARNIN Institutional Campaign Showcase"
+      aria-label="VLearnin Institutional Campaign Showcase"
       className="relative w-full overflow-hidden bg-[#FAF9F6] text-[#10264A] border-b border-[#E1E6EC]"
     >
       <div className="relative w-full min-h-[680px] sm:min-h-[720px] lg:min-h-[580px] lg:h-[calc(100vh-110px)] lg:max-h-[760px] flex items-start lg:items-center overflow-hidden">
@@ -27,7 +27,7 @@ export function HeroCarousel() {
           />
           <img
             src="/images/hero/vlearnin-main-desktop.webp"
-            alt={banner.imageAlt || "VLEARNIN instructor mentoring students in contemporary Bengaluru academy"}
+            alt={banner.imageAlt || "VLearnin instructor mentoring students in contemporary Bengaluru academy"}
             fetchPriority="high"
             decoding="async"
             className="w-full h-full object-cover object-bottom lg:object-right-center"

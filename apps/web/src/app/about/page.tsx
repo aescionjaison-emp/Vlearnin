@@ -4,9 +4,9 @@ import { OFFICIAL_CATEGORIES } from "@vlearnin/shared";
 import { AboutCinematicClient } from "@/components/about/AboutCinematicClient";
 
 export const metadata: Metadata = {
-  title: "About VLEARNIN Academy | Bengaluru",
+  title: "About VLearnin Academy | Bengaluru",
   description:
-    "Learn about VLEARNIN Academy in Rajajinagar, Bengaluru—our educational philosophy, The V-Way to Learn, Build & Lead, and our practical certification methodology.",
+    "Learn about VLearnin Academy in Rajajinagar, Bengaluru—our educational philosophy, The V-Way to Learn, Build & Lead, and our practical certification methodology.",
 };
 
 export default function AboutPage() {

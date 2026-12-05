@@ -28,7 +28,7 @@ export class PdfService {
     doc.rect(0, 0, doc.page.width, 96).fill(NAVY);
     doc.rect(0, 96, doc.page.width, 4).fill(GOLD);
 
-    doc.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(22).text("VLEARNIN", 48, 28);
+    doc.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(22).text("VLearnin", 48, 28);
     doc
       .fillColor(GOLD)
       .font("Helvetica")
@@ -210,7 +210,7 @@ export class PdfService {
         .font("Helvetica")
         .fontSize(10.5)
         .text(
-          "VLEARNIN collaborates with degree colleges, management institutes, and educational institutions across Karnataka to deliver structured 30-hour value-added certification programmes tailored to B.Com, BBA, BCA, and MBA students.",
+          "VLearnin collaborates with degree colleges, management institutes, and educational institutions across Karnataka to deliver structured 30-hour value-added certification programmes tailored to B.Com, BBA, BCA, and MBA students.",
         );
       doc.moveDown(0.8);
 
@@ -267,7 +267,7 @@ export class PdfService {
         size: "A4",
         layout: "landscape",
         margin: 40,
-        info: { Title: `VLEARNIN Certificate - ${params.certificateId}` },
+        info: { Title: `VLearnin Certificate - ${params.certificateId}` },
       });
       const chunks: Buffer[] = [];
       doc.on("data", (c) => chunks.push(c));
@@ -283,7 +283,7 @@ export class PdfService {
 
       // Top Navy Ribbon
       doc.rect(28, 28, w - 56, 72).fill(NAVY);
-      doc.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(24).text("VLEARNIN ACADEMY", 56, 46);
+      doc.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(24).text("VLearnin ACADEMY", 56, 46);
       doc
         .fillColor(GOLD)
         .font("Helvetica")
@@ -354,7 +354,7 @@ export class PdfService {
       doc.fillColor(MUTED).font("Helvetica").fontSize(10).text(formattedDate, 72, 442);
 
       doc.fillColor(DARK).font("Helvetica-Bold").fontSize(10.5).text("Issuing Authority", 260, 425);
-      doc.fillColor(MUTED).font("Helvetica").fontSize(10).text("VLEARNIN Academy, Bengaluru", 260, 442);
+      doc.fillColor(MUTED).font("Helvetica").fontSize(10).text("VLearnin Academy, Bengaluru", 260, 442);
 
       doc.image(qrBuffer, w - 156, 392, { width: 92, height: 92 });
       doc

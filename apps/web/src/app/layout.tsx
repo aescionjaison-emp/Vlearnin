@@ -27,8 +27,8 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://vlearnin.com";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "VLEARNIN Academy | Practical Certification Training in Bengaluru",
-    template: "%s | VLEARNIN Academy",
+    default: "VLearnin Academy | Practical Certification Training in Bengaluru",
+    template: "%s | VLearnin Academy",
   },
   description:
     "The V-Way to Learn, Build & Lead. Intensive 30-hour certification programmes in AI & Business Intelligence, Power BI, Financial Modelling, Investment Banking, Digital Marketing, and Video Editing in Rajajinagar, Bengaluru.",
@@ -36,11 +36,11 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     url: siteUrl,
-    siteName: "VLEARNIN Academy",
-    title: "VLEARNIN Academy | Practical Certification Training in Bengaluru",
+    siteName: "VLearnin Academy",
+    title: "VLearnin Academy | Practical Certification Training in Bengaluru",
     description:
       "Industry-aligned 30-hour certification programmes, dual-skill career combos, academic partnerships, and dedicated placement assistance in Bengaluru.",
-    images: [{ url: "/images/hero-1.jpg", width: 1200, height: 630, alt: "VLEARNIN Academy Bengaluru" }],
+    images: [{ url: "/images/hero-1.jpg", width: 1200, height: 630, alt: "VLearnin Academy Bengaluru" }],
   },
   robots: {
     index: true,

@@ -4,7 +4,7 @@ import { BRAND } from "@vlearnin/shared";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description: "Privacy Policy and learner data protection standards for VLEARNIN Academy.",
+  description: "Privacy Policy and learner data protection standards for VLearnin Academy.",
 };
 
 export default function PrivacyPolicyPage() {

@@ -112,7 +112,7 @@ export function CoursesCatalogClient({
             <div className="absolute inset-0 jain-slant-photo-lg">
               <Image
                 src="/images/hero-2.jpg"
-                alt="VLEARNIN practical certification training"
+                alt="VLearnin practical certification training"
                 fill
                 priority
                 sizes="(max-width: 1024px) 100vw, 50vw"
@@ -323,7 +323,7 @@ export function CoursesCatalogClient({
             </button>
             <a
               href={buildWhatsAppUrl(
-                "Hello VLEARNIN, I would like career counseling to choose the right certification programme.",
+                "Hello VLearnin, I would like career counseling to choose the right certification programme.",
               )}
               target="_blank"
               rel="noopener noreferrer"

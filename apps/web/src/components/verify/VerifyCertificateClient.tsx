@@ -94,7 +94,7 @@ export function VerifyCertificateClient({ initialTokenOrId }: { initialTokenOrId
       <section className="bg-[#10264A] text-white py-14">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h1 className="type-page-title">
-            Verify a <span className="italic">VLEARNIN Certificate</span>
+            Verify a <span className="italic">VLearnin Certificate</span>
           </h1>
           <p className="text-base text-white/80 mt-3 max-w-xl mx-auto">
             Enter the unique Certificate ID to verify authenticity instantly.

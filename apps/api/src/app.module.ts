@@ -8,6 +8,12 @@ import { AuthService } from "./auth/auth.service";
 import { AuthController } from "./auth/auth.controller";
 import { PublicController } from "./public/public.controller";
 import { AdminController } from "./admin/admin.controller";
+import { AdminPlatformController } from "./admin/admin-platform.controller";
+import { AdminBackupService } from "./admin/admin-backup.service";
+import { AdminCertificatesService } from "./admin/admin-certificates.service";
+import { StudentService } from "./student/student.service";
+import { StudentController } from "./student/student.controller";
+import { StudentAuthGuard } from "./student/student.guard";
 
 @Module({
   imports: [
@@ -15,15 +21,25 @@ import { AdminController } from "./admin/admin.controller";
     ThrottlerModule.forRoot([
       {
         ttl: 60000,
-        limit: 60,
+        limit: 120,
       },
     ]),
   ],
-  controllers: [AuthController, PublicController, AdminController],
+  controllers: [
+    AuthController,
+    PublicController,
+    AdminController,
+    AdminPlatformController,
+    StudentController,
+  ],
   providers: [
     EmailService,
     PdfService,
     AuthService,
+    AdminBackupService,
+    AdminCertificatesService,
+    StudentService,
+    StudentAuthGuard,
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,

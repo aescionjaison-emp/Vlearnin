@@ -75,7 +75,7 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  if (!forceShow && pathname?.startsWith("/admin")) {
+  if (!forceShow && (pathname?.startsWith("/admin") || pathname?.startsWith("/student"))) {
     return null;
   }
 
@@ -94,7 +94,7 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
       <div className="hidden xl:flex max-w-[1440px] mx-auto items-stretch">
         {/* Left Brand Logo Block */}
         <div className="bg-white pl-8 pr-6 py-3 flex items-center shrink-0 z-20">
-          <Link href="/" aria-label="VLEARNIN Academy Home">
+          <Link href="/" aria-label="VLearnin Academy Home">
             <VlearninLogo variant="dark" showTagline />
           </Link>
         </div>
@@ -150,7 +150,14 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
                 className="hover:text-[#C49A59] transition-colors inline-flex items-center gap-1"
               >
                 <Briefcase className="w-3.5 h-3.5 text-[#C49A59]" />
-                <span>Hire From VLEARNIN</span>
+                <span>Hire From VLearnin</span>
+              </Link>
+              <span className="text-white/25">|</span>
+              <Link
+                href="/student/login"
+                className="hover:text-[#C49A59] transition-colors font-semibold text-white"
+              >
+                Student Login
               </Link>
             </nav>
           </div>
@@ -236,7 +243,7 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
           </a>
         </div>
         <div className="px-4 sm:px-6 h-16 flex items-center justify-between bg-white">
-          <Link href="/" aria-label="VLEARNIN Academy Home">
+          <Link href="/" aria-label="VLearnin Academy Home">
             <VlearninLogo variant="dark" compact showTagline={false} />
           </Link>
 
@@ -411,7 +418,13 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
               href="/hire-from-vlearnin"
               className="block px-3 py-2.5 font-nav text-sm font-semibold text-[#10264A] hover:bg-[#FAF9F6]"
             >
-              Hire From VLEARNIN
+              Hire From VLearnin
+            </Link>
+            <Link
+              href="/student/login"
+              className="block px-3 py-2.5 font-nav text-sm font-semibold text-[#2463A6] hover:bg-[#FAF9F6]"
+            >
+              Student Portal Login
             </Link>
 
             <div className="pt-3 border-t border-[#E1E6EC] flex flex-col gap-2">

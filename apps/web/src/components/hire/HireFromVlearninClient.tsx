@@ -267,7 +267,7 @@ export function HireFromVlearninClient() {
                 <label className="flex items-start gap-2.5 text-xs text-[#526477] cursor-pointer">
                   <input type="checkbox" {...register("consent")} className="mt-0.5 accent-[#10264A]" />
                   <span>
-                    I confirm this hiring inquiry is genuine and consent to VLEARNIN sharing
+                    I confirm this hiring inquiry is genuine and consent to VLearnin sharing
                     consented candidate profiles for recruitment purposes.
                   </span>
                 </label>

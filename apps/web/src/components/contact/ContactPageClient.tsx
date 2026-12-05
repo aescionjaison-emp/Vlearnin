@@ -65,7 +65,7 @@ export function ContactPageClient() {
   };
 
   const mapsQuery = encodeURIComponent(
-    "VLEARNIN Academy, 6th Block, Rajajinagar, Bengaluru, Karnataka 560010",
+    "VLearnin Academy, 6th Block, Rajajinagar, Bengaluru, Karnataka 560010",
   );
 
   return (
@@ -73,7 +73,7 @@ export function ContactPageClient() {
       <section className="bg-[#10264A] text-white py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h1 className="type-page-title max-w-3xl">
-            Start Your Learning Journey with <span className="italic">VLEARNIN</span>
+            Start Your Learning Journey with <span className="italic">VLearnin</span>
           </h1>
           <p className="text-base sm:text-lg text-white/80 mt-3 max-w-2xl">
             Visit our Rajajinagar campus, book a free demo class, or chat on WhatsApp.
@@ -120,7 +120,7 @@ export function ContactPageClient() {
 
                 <div className="flex flex-col sm:flex-row gap-3 pt-2">
                   <a
-                    href={buildWhatsAppUrl("Hello VLEARNIN Academy, I would like to book a free demo class.")}
+                    href={buildWhatsAppUrl("Hello VLearnin Academy, I would like to book a free demo class.")}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-navy px-5 py-3 text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2"
@@ -263,7 +263,7 @@ export function ContactPageClient() {
                   <label className="flex items-start gap-2.5 text-xs text-[#526477] cursor-pointer">
                     <input type="checkbox" {...register("consent")} className="mt-0.5 accent-[#10264A]" />
                     <span>
-                      I consent to VLEARNIN Academy contacting me regarding my enquiry, demo session,
+                      I consent to VLearnin Academy contacting me regarding my enquiry, demo session,
                       and fee details.
                     </span>
                   </label>
@@ -285,7 +285,7 @@ export function ContactPageClient() {
           {/* Google Map Embed using Verified Business Location */}
           <div className="border border-[#E1E6EC] overflow-hidden h-[360px] bg-[#FAF9F6] rounded-[15px]">
             <iframe
-              title="VLEARNIN Academy Rajajinagar Bengaluru Location Map"
+              title="VLearnin Academy Rajajinagar Bengaluru Location Map"
               src={`https://maps.google.com/maps?q=${mapsQuery}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
               width="100%"
               height="100%"

@@ -15,7 +15,7 @@ import { ScrollPop } from "@/components/motion/ScrollPop";
 export const metadata: Metadata = {
   title: "Placement Assistance & Career Support",
   description:
-    "VLEARNIN bridges the gap between certification and employment through live capstone portfolios, ATS resume optimization, mock interviews, and curated employer connections.",
+    "VLearnin bridges the gap between certification and employment through live capstone portfolios, ATS resume optimization, mock interviews, and curated employer connections.",
 };
 
 const STAGES = [
@@ -147,7 +147,7 @@ export default function PlacementAssistancePage() {
 
           <div className="bg-[#10264A] text-white p-8 sm:p-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 rounded-[15px]">
             <div>
-              <h3 className="text-2xl font-bold">Looking to Hire VLEARNIN Graduates?</h3>
+              <h3 className="text-2xl font-bold">Looking to Hire VLearnin Graduates?</h3>
               <p className="text-sm text-white/75 mt-1">
                 Submit your role requirements to receive consented, portfolio-verified candidate profiles.
               </p>
@@ -156,7 +156,7 @@ export default function PlacementAssistancePage() {
               href="/hire-from-vlearnin"
               className="btn-gold px-6 py-3 text-xs uppercase tracking-wider inline-flex items-center gap-2 shrink-0"
             >
-              <span>Hire From VLEARNIN</span>
+              <span>Hire From VLearnin</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>

@@ -12,7 +12,7 @@ export const StudentEnquirySchema = z.object({
   message: z.string().trim().max(1000).optional().or(z.literal("")),
   sourcePage: z.string().trim().max(120).optional(),
   consent: z.literal(true, {
-    errorMap: () => ({ message: "Please provide consent to be contacted by VLEARNIN" }),
+    errorMap: () => ({ message: "Please provide consent to be contacted by VLearnin" }),
   }),
   website: z.string().max(0).optional(), // honeypot
 });

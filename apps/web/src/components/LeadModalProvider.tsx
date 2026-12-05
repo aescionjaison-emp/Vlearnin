@@ -173,7 +173,7 @@ function DemoModal({
               <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
                 <a
                   href={buildWhatsAppUrl(
-                    `Hello VLEARNIN, I just booked a Free Demo Class (Ref: ${successRef}) for ${selectedProgramme}.`,
+                    `Hello VLearnin, I just booked a Free Demo Class (Ref: ${successRef}) for ${selectedProgramme}.`,
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -307,7 +307,7 @@ function DemoModal({
                   className="mt-0.5 accent-[#10264A]"
                 />
                 <span>
-                  I consent to VLEARNIN Academy contacting me via phone, WhatsApp, or email regarding demo sessions, fee details, and programme updates.
+                  I consent to VLearnin Academy contacting me via phone, WhatsApp, or email regarding demo sessions, fee details, and programme updates.
                 </span>
               </label>
               {errors.consent && <p className="text-xs text-red-600">{errors.consent.message}</p>}
@@ -371,7 +371,7 @@ function BrochureModal({
       const apiBase = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api").replace(/\/api$/, "");
       setDownloadUrl(`${apiBase}${res.downloadUrl}`);
     } else {
-      setDownloadUrl(buildWhatsAppUrl(`Hello VLEARNIN Academy, I have requested the brochure (${res.referenceCode}) for ${data.interestedProgramme || "All Programmes"}.`));
+      setDownloadUrl(buildWhatsAppUrl(`Hello VLearnin Academy, I have requested the brochure (${res.referenceCode}) for ${data.interestedProgramme || "All Programmes"}.`));
     }
   };
 
@@ -386,7 +386,7 @@ function BrochureModal({
         <div className="bg-[#10264A] text-white px-6 py-5 flex items-start justify-between gap-4">
           <div>
             <h2 id="brochure-modal-title" className="text-xl font-bold">
-              Download VLEARNIN Brochure
+              Download VLearnin Brochure
             </h2>
           </div>
           <button
@@ -405,7 +405,7 @@ function BrochureModal({
               <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
               <h3 className="text-lg font-bold text-[#10264A]">Your Brochure Is Ready</h3>
               <p className="text-sm text-[#526477]">
-                Click below to download the official VLEARNIN PDF brochure.
+                Click below to download the official VLearnin PDF brochure.
               </p>
               <a
                 href={downloadUrl}
@@ -502,7 +502,7 @@ function BrochureModal({
               <label className="flex items-start gap-2.5 text-xs text-[#526477] cursor-pointer">
                 <input type="checkbox" {...register("consent")} className="mt-0.5 accent-[#10264A]" />
                 <span>
-                  I consent to receive the requested VLEARNIN brochure PDF and admissions follow-up via phone or WhatsApp.
+                  I consent to receive the requested VLearnin brochure PDF and admissions follow-up via phone or WhatsApp.
                 </span>
               </label>
               {errors.consent && <p className="text-xs text-red-600">{errors.consent.message}</p>}

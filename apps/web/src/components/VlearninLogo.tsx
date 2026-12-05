@@ -21,7 +21,7 @@ export function VlearninLogo({
     <div className="inline-flex flex-col items-start select-none">
       <img
         src={wordmarkSrc}
-        alt="VLEARNIN — The V-Way to Learn, Build & Lead"
+        alt="VLearnin — The V-Way to Learn, Build & Lead"
         className={`${compact ? "h-7 sm:h-8" : "h-9 sm:h-10"} w-auto object-contain`}
       />
       {showTagline && !compact && (

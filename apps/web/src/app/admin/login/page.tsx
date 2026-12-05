@@ -1,133 +1,183 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Lock, AlertCircle, ShieldCheck, KeyRound } from "lucide-react";
+import { ArrowRight, KeyRound, Mail, RefreshCw, ShieldCheck } from "lucide-react";
 import { VlearninLogo } from "@/components/VlearninLogo";
-import { authenticateAdmin, getAdminSession } from "@/lib/admin-auth";
+import { requestAdminOtp, verifyAdminOtp } from "@/lib/admin-auth";
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [adminId, setAdminId] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [step, setStep] = useState<"email" | "otp">("email");
+  const [email, setEmail] = useState("");
+  const [otp, setOtp] = useState("");
+  const [cooldown, setCooldown] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [info, setInfo] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    if (getAdminSession()) {
-      router.replace("/admin/dashboard");
-    }
-  }, [router]);
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
     setLoading(true);
+    setError("");
+    setInfo("");
     try {
-      const result = await authenticateAdmin(adminId, password);
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
+      const res = await requestAdminOtp(email);
+      setInfo(res.message);
+      setCooldown(res.cooldownSeconds || 60);
+      setStep("otp");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send verification code");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    try {
+      await verifyAdminOtp(email, otp);
       router.push("/admin/dashboard");
-    } catch {
-      setError("Unable to verify administrator credentials.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Invalid or expired verification code");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
-      {/* Matching Public Brand Header Strip */}
-      <div className="bg-[#1D4ED8] text-white border-b-4 border-[#EA580C]">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 py-4 flex items-center justify-between">
-          <VlearninLogo variant="light" showTagline={false} />
-          <span className="font-nav text-xs font-bold uppercase tracking-[0.2em] text-[#93C5FD]">
-            Restricted Admin Portal
-          </span>
+    <div className="min-h-screen bg-[#FAF9F6] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-md w-full mx-auto space-y-6">
+        <div className="text-center space-y-3">
+          <Link href="/" className="inline-block">
+            <VlearninLogo variant="dark" showTagline />
+          </Link>
+          <p className="text-xs font-nav font-bold uppercase tracking-widest text-[#2463A6]">
+            VLearnin Admin Management System
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#10264A]">
+            Administrator OTP Sign-In
+          </h1>
+          <p className="text-sm text-[#526477]">
+            Authorized VLearnin administrators sign in with a single-use 6-digit email verification code.
+          </p>
         </div>
-      </div>
 
-      {/* Login Card matching Public UI */}
-      <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        <div className="w-full max-w-md bg-white border border-[#E5E7EB] border-t-4 border-t-[#1D4ED8] shadow-xl p-8 space-y-6 rounded-[15px]">
-          <div className="flex flex-col items-center text-center space-y-2">
-            <div className="w-12 h-12 rounded-[15px] bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center text-[#1D4ED8]">
-              <KeyRound className="w-6 h-6" />
+        <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-6 sm:p-8 shadow-sm space-y-5">
+          {info && (
+            <div className="p-3.5 rounded-[10px] bg-[#EFF6FF] border border-[#BFDBFE] text-xs font-medium text-[#1D4ED8]">
+              {info}
             </div>
-            <p className="font-nav text-xs font-bold uppercase tracking-[0.2em] text-[#1D4ED8] pt-1">
-              ADMINISTRATOR ACCESS
-            </p>
-            <h1 className="text-3xl font-bold text-[#1D4ED8]">
-              Sign In to Website Studio
-            </h1>
-            <p className="text-sm text-[#4B5563]">
-              Edit every text, image, course, and section of VLEARNIN live.
-            </p>
-          </div>
-
+          )}
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 text-red-800 text-sm flex items-start gap-2 rounded-[15px]">
-              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-              <span>{error}</span>
+            <div className="p-3.5 rounded-[10px] bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C]">
+              {error}
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label
-                htmlFor="admin-id"
-                className="block text-xs font-nav font-semibold uppercase tracking-wider text-[#1D4ED8] mb-1.5"
+          {step === "email" ? (
+            <form onSubmit={handleRequestOtp} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#10264A] mb-1.5">
+                  Authorized Administrator Email
+                </label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-[#718096] absolute left-3.5 top-3" />
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="admin@vlearnin.com"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm text-[#10264A] focus:outline-none focus:border-[#2463A6]"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3 px-4 rounded-[12px] bg-[#17324D] hover:bg-[#10264A] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
               >
-                Admin ID / Email
-              </label>
-              <input
-                id="admin-id"
-                type="text"
-                required
-                autoComplete="username"
-                value={adminId}
-                onChange={(e) => setAdminId(e.target.value)}
-                placeholder="admin@vlearnin.com"
-                className="w-full border border-[#E5E7EB] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1D4ED8] rounded-[15px]"
-              />
-            </div>
+                <span>{loading ? "Sending Code..." : "Send 6-Digit Verification Code"}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleVerifyOtp} className="space-y-4">
+              <div className="p-3 rounded-[10px] bg-[#FAF9F6] border border-[#E1E6EC] flex items-center justify-between text-xs">
+                <span className="text-[#526477] truncate">{email}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep("email");
+                    setOtp("");
+                    setError("");
+                  }}
+                  className="text-[#2463A6] font-semibold hover:underline shrink-0 ml-2 cursor-pointer"
+                >
+                  Change
+                </button>
+              </div>
 
-            <div>
-              <label
-                htmlFor="admin-password"
-                className="block text-xs font-nav font-semibold uppercase tracking-wider text-[#1D4ED8] mb-1.5"
+              <div>
+                <label className="block text-xs font-semibold text-[#10264A] mb-1.5">
+                  6-Digit Verification Code (Expires in 5 minutes)
+                </label>
+                <div className="relative">
+                  <KeyRound className="w-4 h-4 text-[#718096] absolute left-3.5 top-3" />
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="\d{6}"
+                    maxLength={6}
+                    required
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    placeholder="000000"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-[10px] border border-[#D8E2EE] text-lg font-mono tracking-[0.35em] text-[#10264A] focus:outline-none focus:border-[#2463A6]"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading || otp.length !== 6}
+                className="w-full py-3 px-4 rounded-[12px] bg-[#17324D] hover:bg-[#10264A] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
               >
-                Password
-              </label>
-              <input
-                id="admin-password"
-                type="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter administrator password"
-                className="w-full border border-[#E5E7EB] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1D4ED8] rounded-[15px]"
-              />
-            </div>
+                <span>{loading ? "Verifying..." : "Verify & Open Admin Portal"}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-primary-amber w-full py-3 text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
-            >
-              <Lock className="w-4 h-4" />
-              {loading ? "Verifying..." : "Sign In to Admin Studio"}
-            </button>
-          </form>
-
-          <div className="pt-3 border-t border-[#E5E7EB] flex items-center justify-center gap-2 text-xs text-[#4B5563]">
-            <ShieldCheck className="w-4 h-4 text-[#1D4ED8]" />
-            <span>Protected Admin Session • Direct Access Only</span>
-          </div>
+              <div className="flex items-center justify-between text-xs pt-2">
+                <span className="text-[#526477]">Didn&apos;t receive the code?</span>
+                <button
+                  type="button"
+                  disabled={cooldown > 0 || loading}
+                  onClick={handleRequestOtp}
+                  className="inline-flex items-center gap-1 font-semibold text-[#2463A6] hover:underline disabled:opacity-50 cursor-pointer"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>{cooldown > 0 ? `Resend in ${cooldown}s` : "Resend Code"}</span>
+                </button>
+              </div>
+            </form>
+          )}
         </div>
+
+        <p className="text-center text-xs text-[#718096] flex items-center justify-center gap-1.5">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#2463A6]" />
+          <span>SHA-256 Single-Use OTP · RBAC Protected · Audit Logged</span>
+        </p>
       </div>
     </div>
   );

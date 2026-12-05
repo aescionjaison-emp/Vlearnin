@@ -10,6 +10,7 @@
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
+    "seed:demo": "tsx prisma/seed-demo.ts",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -22,7 +23,9 @@
     "@vlearnin/shared": "workspace:*",
     "argon2": "^0.41.1",
     "cookie-parser": "^1.4.7",
+    "exceljs": "^4.4.0",
     "helmet": "^8.0.0",
+    "jszip": "^3.10.2",
     "nodemailer": "^6.9.16",
     "pdfkit": "^0.16.0",
     "qrcode": "^1.5.4",

@@ -8,15 +8,16 @@ export default function AdminIndexPage() {
   const router = useRouter();
 
   useEffect(() => {
-    const session = getAdminSession();
-    router.replace(session ? "/admin/dashboard" : "/admin/login");
+    getAdminSession().then((session) => {
+      router.replace(session ? "/admin/dashboard" : "/admin/login");
+    });
   }, [router]);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
       <div className="bg-white border border-[#E5E7EB] rounded-[15px] px-8 py-6 text-center shadow-sm">
         <p className="font-nav text-sm font-semibold text-[#1D4ED8]">
-          Redirecting to VLEARNIN Admin Portal...
+          Redirecting to VLearnin Admin Portal...
         </p>
       </div>
     </div>

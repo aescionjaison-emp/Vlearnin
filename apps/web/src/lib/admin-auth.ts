@@ -1,160 +1,110 @@
+"use client";
+
 import { getApiUrl } from "./api";
 
-export const DEFAULT_ADMIN_ID = "admin@vlearnin.com";
-export const DEFAULT_ADMIN_PASSWORD = "Vlearnin@Admin2026";
-
-const AUTH_SESSION_KEY = "vlearnin_admin_session_v1";
-const AUTH_CRED_KEY = "vlearnin_admin_credentials_v1";
-
-export interface AdminSession {
-  adminId: string;
+export interface AdminUser {
+  id: string;
+  email: string;
   name: string;
   role: string;
-  expiresAt: number;
-  mode: "api" | "portal";
+  permissions: string[];
+  avatarUrl?: string | null;
+  phone?: string | null;
 }
 
-interface StoredCredentials {
-  adminId: string;
-  passwordHash: string;
+function readCookie(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith(`${name}=`));
+  return match ? decodeURIComponent(match.split("=")[1]) : null;
 }
 
-async function sha256Hex(input: string): Promise<string> {
-  if (typeof window !== "undefined" && window.crypto?.subtle) {
-    const data = new TextEncoder().encode(input);
-    const hashBuffer = await window.crypto.subtle.digest("SHA-256", data);
-    return Array.from(new Uint8Array(hashBuffer))
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
+export async function adminFetch<T = any>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const method = (init.method || "GET").toUpperCase();
+  const headers: Record<string, string> = {
+    ...(init.body && !(init.body instanceof FormData)
+      ? { "Content-Type": "application/json" }
+      : {}),
+    ...(init.headers as Record<string, string>),
+  };
+
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+    const csrf = readCookie("vlearnin_csrf_token");
+    if (csrf) headers["x-csrf-token"] = csrf;
   }
-  return input;
-}
 
-async function getStoredCredentials(): Promise<StoredCredentials> {
-  if (typeof window !== "undefined") {
+  const res = await fetch(getApiUrl(path), {
+    ...init,
+    headers,
+    credentials: "include",
+  });
+
+  if (!res.ok) {
+    let message = `Request failed (${res.status})`;
     try {
-      const raw = window.localStorage.getItem(AUTH_CRED_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as StoredCredentials;
-        if (parsed.adminId && parsed.passwordHash) return parsed;
-      }
+      const err = await res.json();
+      message = err.message || err.error || message;
     } catch {
       // ignore
     }
+    throw new Error(Array.isArray(message) ? message.join(", ") : message);
   }
-  return {
-    adminId: DEFAULT_ADMIN_ID,
-    passwordHash: await sha256Hex(DEFAULT_ADMIN_PASSWORD),
-  };
+
+  const ct = res.headers.get("content-type") || "";
+  if (ct.includes("application/json")) {
+    return res.json();
+  }
+  return res as unknown as T;
 }
 
-export async function authenticateAdmin(
-  adminIdInput: string,
-  passwordInput: string,
-): Promise<{ ok: true; session: AdminSession } | { ok: false; error: string }> {
-  const normalizedId = adminIdInput.trim().toLowerCase();
-  if (!normalizedId || !passwordInput) {
-    return { ok: false, error: "Please enter both Admin ID and Password." };
-  }
+export async function requestAdminOtp(email: string) {
+  return adminFetch<{
+    ok: boolean;
+    message: string;
+    expiresInSeconds: number;
+    cooldownSeconds: number;
+  }>("/auth/admin/otp/request", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
 
-  // 1. Try backend API session first if API is reachable
-  try {
-    const res = await fetch(getApiUrl("/auth/login"), {
+export async function verifyAdminOtp(email: string, otp: string) {
+  return adminFetch<{ user: AdminUser; csrfToken: string }>(
+    "/auth/admin/otp/verify",
+    {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ email: normalizedId, password: passwordInput }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const session: AdminSession = {
-        adminId: data.user?.email || normalizedId,
-        name: data.user?.name || "VLEARNIN Administrator",
-        role: data.user?.role || "SUPER_ADMIN",
-        expiresAt: Date.now() + 1000 * 60 * 60 * 12,
-        mode: "api",
-      };
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
-      }
-      return { ok: true, session };
-    }
-    if (res.status === 401) {
-      // Fall through to portal credentials check in case user updated portal credentials
-    }
-  } catch {
-    // Backend API offline (e.g. static Firebase Hosting); use portal credentials
-  }
-
-  // 2. Verify against configured portal Admin ID & Password
-  const creds = await getStoredCredentials();
-  const inputHash = await sha256Hex(passwordInput);
-  const idMatches =
-    normalizedId === creds.adminId.toLowerCase() ||
-    (creds.adminId === DEFAULT_ADMIN_ID && normalizedId === "vlearnin-admin");
-
-  if (!idMatches || inputHash !== creds.passwordHash) {
-    return { ok: false, error: "Invalid Admin ID or Password." };
-  }
-
-  const session: AdminSession = {
-    adminId: creds.adminId,
-    name: "VLEARNIN Administrator",
-    role: "SUPER_ADMIN",
-    expiresAt: Date.now() + 1000 * 60 * 60 * 12,
-    mode: "portal",
-  };
-  if (typeof window !== "undefined") {
-    window.localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
-  }
-  return { ok: true, session };
+      body: JSON.stringify({ email, otp }),
+    },
+  );
 }
 
-export function getAdminSession(): AdminSession | null {
-  if (typeof window === "undefined") return null;
+export async function getAdminSession(): Promise<AdminUser | null> {
   try {
-    const raw = window.localStorage.getItem(AUTH_SESSION_KEY);
-    if (!raw) return null;
-    const session = JSON.parse(raw) as AdminSession;
-    if (!session.expiresAt || session.expiresAt < Date.now()) {
-      window.localStorage.removeItem(AUTH_SESSION_KEY);
-      return null;
-    }
-    return session;
+    const data = await adminFetch<{ user: AdminUser }>("/auth/admin/me");
+    return data.user;
   } catch {
     return null;
   }
 }
 
-export async function updateAdminCredentials(
-  newAdminId: string,
-  newPassword: string,
-): Promise<void> {
-  if (typeof window === "undefined") return;
-  const creds: StoredCredentials = {
-    adminId: newAdminId.trim().toLowerCase(),
-    passwordHash: await sha256Hex(newPassword),
-  };
-  window.localStorage.setItem(AUTH_CRED_KEY, JSON.stringify(creds));
-  const current = getAdminSession();
-  if (current) {
-    window.localStorage.setItem(
-      AUTH_SESSION_KEY,
-      JSON.stringify({ ...current, adminId: creds.adminId }),
-    );
+export async function logoutAdmin() {
+  try {
+    await adminFetch("/auth/admin/logout", { method: "POST" });
+  } catch {
+    // ignore
   }
 }
 
-export async function clearAdminSession(): Promise<void> {
-  if (typeof window !== "undefined") {
-    window.localStorage.removeItem(AUTH_SESSION_KEY);
-  }
-  try {
-    await fetch(getApiUrl("/auth/logout"), {
-      method: "POST",
-      credentials: "include",
-    });
-  } catch {
-    // ignore if API offline
-  }
+export function hasAdminPermission(
+  user: AdminUser | null | undefined,
+  permission: string,
+): boolean {
+  if (!user) return false;
+  if (user.role === "SUPER_ADMIN") return true;
+  return Array.isArray(user.permissions) && user.permissions.includes(permission);
 }

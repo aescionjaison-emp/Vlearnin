@@ -30,7 +30,7 @@ async function bootstrap() {
 
   const port = Number(process.env.API_PORT || 4000);
   await app.listen(port);
-  logger.log(`VLEARNIN API listening on http://localhost:${port}/api`);
+  logger.log(`VLearnin API listening on http://localhost:${port}/api`);
 }
 
 bootstrap();

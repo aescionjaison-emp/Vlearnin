@@ -142,7 +142,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
           SCENE 01 — STUDENT-CENTRIC CAMPAIGN HERO
          ================================================================= */}
       <section
-        aria-label="About VLEARNIN Hero"
+        aria-label="About VLearnin Hero"
         className="beyond-hero-scene relative min-h-[82vh] lg:min-h-[86vh] flex items-center overflow-hidden border-b border-[#E1E6EC] bg-[#FAF9F6]"
       >
         <div className="beyond-hero-photo absolute inset-0 pointer-events-none select-none">
@@ -153,7 +153,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
             />
             <img
               src="/images/hero/vlearnin-main-desktop.webp"
-              alt="VLEARNIN mentor guiding Indian college students on laptops in contemporary Bengaluru studio"
+              alt="VLearnin mentor guiding Indian college students on laptops in contemporary Bengaluru studio"
               fetchPriority="high"
               decoding="async"
               className="w-full h-full object-cover object-bottom lg:object-right-center"
@@ -168,7 +168,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
             <div className="flex items-center gap-3">
               <span className="h-[2px] w-10 bg-[#C49A59]" />
               <span className="font-nav text-xs font-bold uppercase tracking-[0.2em] text-[#2463A6]">
-                VLEARNIN — Beyond the Classroom
+                VLearnin — Beyond the Classroom
               </span>
             </div>
 
@@ -221,7 +221,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
             <div className="scene-student-frame absolute inset-4 sm:inset-6 rounded-[12px] overflow-hidden border-2 border-white shadow-[0_20px_44px_rgba(16,38,74,0.2)]">
               <Image
                 src="/images/about-campus.jpg"
-                alt="Indian instructor mentoring college students on laptops at VLEARNIN"
+                alt="Indian instructor mentoring college students on laptops at VLearnin"
                 fill
                 sizes="(max-width: 1024px) 92vw, 52vw"
                 className="object-cover object-top"
@@ -238,7 +238,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
               Who We Are
             </h2>
             <p className="text-base sm:text-lg text-[#526477] leading-[1.75]">
-              Based in Rajajinagar, Bengaluru, VLEARNIN delivers 30-hour hands-on certifications
+              Based in Rajajinagar, Bengaluru, VLearnin delivers 30-hour hands-on certifications
               across five structured modules—ending with an evaluated capstone project.
             </p>
             <div className="pt-3 flex flex-wrap gap-6 border-t border-[#E1E6EC]">
@@ -700,7 +700,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
               <div className="scene-bg-plate absolute -inset-4">
                 <Image
                   src="/images/about-campus.jpg"
-                  alt="VLEARNIN Academy Rajajinagar Centre Bengaluru"
+                  alt="VLearnin Academy Rajajinagar Centre Bengaluru"
                   fill
                   sizes="(max-width: 1024px) 100vw, 42vw"
                   className="object-cover object-top"

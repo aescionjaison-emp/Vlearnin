@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
   Award,
   BookOpen,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 import { OfficialCourseSeed } from "@vlearnin/shared";
 import { useLeadModal } from "@/components/LeadModalProvider";
+import { enrollInCourse, getStudentMe } from "@/lib/student-auth";
 
 export function CourseDetailClient({
   course,
@@ -26,8 +28,43 @@ export function CourseDetailClient({
   course: OfficialCourseSeed;
   relatedCourses: OfficialCourseSeed[];
 }) {
+  const router = useRouter();
   const { openDemoModal, openBrochureModal } = useLeadModal();
   const [openModule, setOpenModule] = useState<number>(1);
+  const [enrolling, setEnrolling] = useState(false);
+  const [enrollStatus, setEnrollStatus] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+
+  const handlePortalRegister = async () => {
+    setEnrolling(true);
+    setEnrollStatus(null);
+    try {
+      const me = await getStudentMe();
+      if (!me?.student) {
+        router.push(
+          `/student/login?redirect=${encodeURIComponent(`/courses/${course.slug}`)}&enroll=${encodeURIComponent(course.slug)}`,
+        );
+        return;
+      }
+      const res = await enrollInCourse({ courseSlug: course.slug });
+      setEnrollStatus({
+        type: "success",
+        message: res.message || `Successfully registered for ${course.title}.`,
+      });
+    } catch (err) {
+      setEnrollStatus({
+        type: "error",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Could not complete registration. Please try again.",
+      });
+    } finally {
+      setEnrolling(false);
+    }
+  };
 
   return (
     <div className="bg-white">
@@ -67,15 +104,23 @@ export function CourseDetailClient({
               <div className="flex flex-wrap gap-3.5 pt-3">
                 <button
                   type="button"
+                  disabled={enrolling}
+                  onClick={handlePortalRegister}
+                  className="btn-gold px-6 py-3.5 text-xs sm:text-sm uppercase tracking-wider disabled:opacity-60 cursor-pointer"
+                >
+                  {enrolling ? "Registering..." : "Register for Course"}
+                </button>
+                <button
+                  type="button"
                   onClick={() =>
                     openDemoModal({
                       preselectedProgramme: course.title,
                       sourcePage: `/courses/${course.slug}`,
                     })
                   }
-                  className="btn-gold px-6 py-3.5 text-xs sm:text-sm uppercase tracking-wider"
+                  className="border border-white/70 hover:bg-white hover:text-[#10264A] text-white font-nav font-semibold px-6 py-3.5 text-xs sm:text-sm uppercase tracking-wider transition-colors rounded-[15px] cursor-pointer"
                 >
-                  Enroll / Enquire Now
+                  Book Free Demo
                 </button>
                 <button
                   type="button"
@@ -86,12 +131,31 @@ export function CourseDetailClient({
                       brochureSlug: course.slug,
                     })
                   }
-                  className="border border-white/70 hover:bg-white hover:text-[#10264A] text-white font-nav font-semibold px-6 py-3.5 text-xs sm:text-sm uppercase tracking-wider inline-flex items-center gap-2 transition-colors rounded-[15px]"
+                  className="border border-white/50 hover:bg-white hover:text-[#10264A] text-white font-nav font-semibold px-5 py-3.5 text-xs sm:text-sm uppercase tracking-wider inline-flex items-center gap-2 transition-colors rounded-[15px] cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
-                  Download Syllabus PDF
+                  Syllabus PDF
                 </button>
               </div>
+              {enrollStatus && (
+                <div
+                  className={`mt-3 p-3.5 rounded-[12px] text-sm flex items-center justify-between gap-3 ${
+                    enrollStatus.type === "success"
+                      ? "bg-[#ECFDF3] text-[#15803D] border border-[#BBF7D0]"
+                      : "bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA]"
+                  }`}
+                >
+                  <span>{enrollStatus.message}</span>
+                  {enrollStatus.type === "success" && (
+                    <Link
+                      href="/student/courses"
+                      className="font-semibold underline whitespace-nowrap"
+                    >
+                      View in Student Portal →
+                    </Link>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="lg:col-span-5">

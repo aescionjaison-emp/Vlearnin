@@ -324,7 +324,7 @@ export function AcademicPartnershipsClient() {
           <div className="bg-white border border-[#E1E6EC] shadow-md p-6 sm:p-10 rounded-[15px]">
             <div className="mb-8">
               <h2 className="text-2xl sm:text-3xl font-bold text-[#10264A]">
-                Invite VLEARNIN for an Institutional Presentation
+                Invite VLearnin for an Institutional Presentation
               </h2>
               <p className="text-sm text-[#526477] mt-2">
                 Share your institution&apos;s details below, and our Academic Partnerships team will
@@ -505,7 +505,7 @@ export function AcademicPartnershipsClient() {
                 <label className="flex items-start gap-2.5 text-xs text-[#526477] cursor-pointer">
                   <input type="checkbox" {...register("consent")} className="mt-0.5 accent-[#10264A]" />
                   <span>
-                    I authorize VLEARNIN Academy to contact our institution regarding this academic
+                    I authorize VLearnin Academy to contact our institution regarding this academic
                     partnership proposal.
                   </span>
                 </label>

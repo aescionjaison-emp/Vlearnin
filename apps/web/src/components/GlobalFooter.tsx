@@ -32,7 +32,7 @@ export function GlobalFooter({ forceShow = false }: { forceShow?: boolean }) {
   const { openDemoModal } = useLeadModal();
   const { content } = useSiteContent();
 
-  if (!forceShow && pathname?.startsWith("/admin")) {
+  if (!forceShow && (pathname?.startsWith("/admin") || pathname?.startsWith("/student"))) {
     return null;
   }
 
@@ -133,7 +133,7 @@ export function GlobalFooter({ forceShow = false }: { forceShow?: boolean }) {
                 </li>
                 <li>
                   <Link href="/hire-from-vlearnin" className="hover:text-[#2463A6] transition-colors">
-                    Hire From VLEARNIN
+                    Hire From VLearnin
                   </Link>
                 </li>
                 <li>
@@ -200,7 +200,13 @@ export function GlobalFooter({ forceShow = false }: { forceShow?: boolean }) {
                 <EditableText path="brand.legalName" value={content.brand.legalName} />.{" "}
                 <EditableText path="footer.copyrightSuffix" value={content.footer.copyrightSuffix} />
               </p>
-              <div className="flex items-center gap-6">
+              <div className="flex flex-wrap items-center gap-5">
+                <Link href="/student/login" className="hover:text-[#2463A6] transition-colors font-medium">
+                  Student Portal
+                </Link>
+                <Link href="/admin/login" className="hover:text-[#2463A6] transition-colors">
+                  Admin Login
+                </Link>
                 <Link href="/privacy-policy" className="hover:text-[#2463A6] transition-colors">
                   Privacy Policy
                 </Link>
@@ -214,10 +220,10 @@ export function GlobalFooter({ forceShow = false }: { forceShow?: boolean }) {
       </footer>
 
       <a
-        href={buildWhatsAppUrl("Hello VLEARNIN Academy, I would like to know more about your certification programmes.")}
+        href={buildWhatsAppUrl("Hello VLearnin Academy, I would like to know more about your certification programmes.")}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Chat with VLEARNIN on WhatsApp"
+        aria-label="Chat with VLearnin on WhatsApp"
         title="Chat on WhatsApp"
         className="hidden md:inline-flex fixed bottom-6 right-6 z-40 w-14 h-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_10px_28px_rgba(37,211,102,0.38)] hover:bg-[#20BD5A] hover:scale-105 active:scale-95 transition-all duration-200"
       >
@@ -237,7 +243,7 @@ export function GlobalFooter({ forceShow = false }: { forceShow?: boolean }) {
           <span>Call Now</span>
         </a>
         <a
-          href={buildWhatsAppUrl("Hello VLEARNIN Academy, I would like programme & demo details.")}
+          href={buildWhatsAppUrl("Hello VLearnin Academy, I would like programme & demo details.")}
           target="_blank"
           rel="noopener noreferrer"
           className="flex flex-col items-center justify-center py-2.5 text-[11px] font-nav font-semibold hover:bg-white/10"

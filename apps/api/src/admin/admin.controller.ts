@@ -184,7 +184,7 @@ export class AdminController {
         where: {
           deletedAt: null,
           ...(status ? { status: status as any } : {}),
-          ...(q ? { fullName: { contains: q, mode: "insensitive" } } : {}),
+          ...(q ? { fullName: { contains: q } } : {}),
         },
         orderBy: { createdAt: "desc" },
         take: 100,
@@ -196,7 +196,7 @@ export class AdminController {
         where: {
           deletedAt: null,
           ...(status ? { status: status as any } : {}),
-          ...(q ? { institutionName: { contains: q, mode: "insensitive" } } : {}),
+          ...(q ? { institutionName: { contains: q } } : {}),
         },
         orderBy: { createdAt: "desc" },
         take: 100,
@@ -208,7 +208,7 @@ export class AdminController {
         where: {
           deletedAt: null,
           ...(status ? { status: status as any } : {}),
-          ...(q ? { companyName: { contains: q, mode: "insensitive" } } : {}),
+          ...(q ? { companyName: { contains: q } } : {}),
         },
         orderBy: { createdAt: "desc" },
         take: 100,
@@ -230,8 +230,8 @@ export class AdminController {
         ...(q
           ? {
               OR: [
-                { fullName: { contains: q, mode: "insensitive" } },
-                { phone: { contains: q, mode: "insensitive" } },
+                { fullName: { contains: q } },
+                { phone: { contains: q } },
               ],
             }
           : {}),
@@ -474,7 +474,7 @@ export class AdminController {
     });
 
     res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `attachment; filename="VLEARNIN-Certificate-${cert.certificateId}.pdf"`);
+    res.setHeader("Content-Disposition", `attachment; filename="VLearnin-Certificate-${cert.certificateId}.pdf"`);
     res.send(buffer);
   }
 

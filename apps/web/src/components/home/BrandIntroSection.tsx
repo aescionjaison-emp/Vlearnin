@@ -26,7 +26,7 @@ export function BrandIntroSection() {
 
   return (
     <>
-      {/* WELCOME TO VLEARNIN */}
+      {/* WELCOME TO VLearnin */}
       <section className="py-16 lg:py-20 bg-[#FAF9F6] border-b border-[#E1E6EC]">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16">
           <ScrollPop className="border border-[#E1E6EC] bg-white shadow-xs grid grid-cols-1 lg:grid-cols-12 items-stretch overflow-hidden rounded-[12px]">
@@ -162,7 +162,7 @@ export function BrandIntroSection() {
                 <div className="relative aspect-[16/10] w-full overflow-hidden">
                   <Image
                     src={PHILOSOPHY_IMAGES[idx % PHILOSOPHY_IMAGES.length]}
-                    alt={`${p.title} at VLEARNIN`}
+                    alt={`${p.title} at VLearnin`}
                     fill
                     sizes="(max-width: 1024px) 100vw, 33vw"
                     className="object-cover"

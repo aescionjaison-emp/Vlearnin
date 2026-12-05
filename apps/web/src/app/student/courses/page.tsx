@@ -1,0 +1,207 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { Award, BookOpen, Calendar, CheckCircle2, UserCheck } from "lucide-react";
+import { StudentShell, StudentStatusBadge } from "@/components/student/StudentShell";
+import { studentFetch } from "@/lib/student-auth";
+
+export default function StudentCoursesPage() {
+  const [enrollments, setEnrollments] = useState<any[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    studentFetch<{ enrollments: any[] }>("/student/courses")
+      .then((res) => {
+        const list = res.enrollments || [];
+        setEnrollments(list);
+        if (list.length > 0) setSelectedId(list[0].id);
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  const selected = enrollments.find((e) => e.id === selectedId) || null;
+
+  return (
+    <StudentShell
+      title="My Courses & Batches"
+      subtitle="Inspect your enrolled programmes, batch schedules, assigned mentors, and 5-module syllabus."
+    >
+      {() => (
+        <div className="space-y-6">
+          {loading ? (
+            <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-8 text-sm text-[#526477]">
+              Loading your course registrations...
+            </div>
+          ) : enrollments.length === 0 ? (
+            <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-10 text-center space-y-4">
+              <BookOpen className="w-10 h-10 text-[#2463A6] mx-auto" />
+              <h2 className="text-lg font-bold text-[#10264A]">No Course Registrations Yet</h2>
+              <p className="text-sm text-[#526477] max-w-md mx-auto">
+                Browse VLearnin&apos;s 30-hour practical certification programmes and click &ldquo;Register for Course&rdquo; to enroll.
+              </p>
+              <Link
+                href="/courses"
+                className="inline-flex items-center px-5 py-2.5 rounded-[12px] bg-[#17324D] text-white text-xs font-semibold uppercase tracking-wider"
+              >
+                Explore Programmes
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              {/* Course List */}
+              <div className="lg:col-span-5 space-y-3">
+                {enrollments.map((e) => {
+                  const isSel = e.id === selectedId;
+                  return (
+                    <button
+                      key={e.id}
+                      type="button"
+                      onClick={() => setSelectedId(e.id)}
+                      className={`w-full text-left p-5 rounded-[16px] border transition-all cursor-pointer ${
+                        isSel
+                          ? "bg-[#F1F6FB] border-[#2463A6] shadow-sm"
+                          : "bg-white border-[#E1E6EC] hover:border-[#2463A6]/50"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="font-bold text-sm text-[#10264A]">{e.course?.title}</h3>
+                        <StudentStatusBadge status={e.status} />
+                      </div>
+                      <p className="text-xs text-[#526477] mt-1.5">
+                        {e.batch?.name || "Batch assignment pending"}
+                      </p>
+                      <div className="mt-3 flex items-center justify-between text-[11px] text-[#526477]">
+                        <span>{e.course?.durationLabel || `${e.course?.durationHours} Hours`}</span>
+                        <span>
+                          Registered {new Date(e.registeredAt).toLocaleDateString("en-IN")}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Selected Course Detail */}
+              {selected && (
+                <div className="lg:col-span-7 bg-white border border-[#E1E6EC] rounded-[16px] p-6 space-y-6">
+                  <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#E1E6EC]">
+                    <div>
+                      <p className="text-xs font-nav font-bold uppercase tracking-wider text-[#2463A6]">
+                        {selected.course?.category?.name || "Certification Programme"}
+                      </p>
+                      <h2 className="text-xl font-bold text-[#10264A] mt-1">
+                        {selected.course?.title}
+                      </h2>
+                    </div>
+                    <StudentStatusBadge status={selected.status} />
+                  </div>
+
+                  {/* Batch & Schedule Metadata */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="p-4 rounded-[12px] bg-[#FAF9F6] border border-[#E1E6EC] space-y-1">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#526477] flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-[#2463A6]" />
+                        <span>Batch &amp; Schedule</span>
+                      </p>
+                      <p className="text-sm font-semibold text-[#10264A]">
+                        {selected.batch?.name || "Awaiting Batch Assignment"}
+                      </p>
+                      <p className="text-xs text-[#526477]">
+                        {selected.batch?.schedule || selected.learningMode}
+                      </p>
+                      {selected.batch?.startDate && (
+                        <p className="text-xs text-[#2463A6] font-medium">
+                          Starts {new Date(selected.batch.startDate).toLocaleDateString("en-IN")}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="p-4 rounded-[12px] bg-[#FAF9F6] border border-[#E1E6EC] space-y-1">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#526477] flex items-center gap-1.5">
+                        <UserCheck className="w-3.5 h-3.5 text-[#C49A59]" />
+                        <span>Assigned Mentor</span>
+                      </p>
+                      <p className="text-sm font-semibold text-[#10264A]">
+                        {selected.batch?.mentor?.fullName ||
+                          selected.course?.mentorAssignments?.[0]?.mentor?.fullName ||
+                          "VLearnin Academic Faculty"}
+                      </p>
+                      <p className="text-xs text-[#526477]">
+                        {selected.batch?.mentor?.designation ||
+                          selected.course?.mentorAssignments?.[0]?.mentor?.designation ||
+                          "Industry Practitioner"}
+                      </p>
+                    </div>
+                  </div>
+
+                  {selected.certificate && (
+                    <div className="p-4 rounded-[12px] bg-[#ECFDF3] border border-[#BBF7D0] flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 text-[#15803D]">
+                        <Award className="w-5 h-5 shrink-0" />
+                        <div>
+                          <p className="text-xs font-bold">
+                            Certificate Issued: {selected.certificate.certificateId}
+                          </p>
+                          <p className="text-[11px]">
+                            Issued on{" "}
+                            {new Date(selected.certificate.issueDate).toLocaleDateString("en-IN")}
+                          </p>
+                        </div>
+                      </div>
+                      <Link
+                        href="/student/certificates"
+                        className="text-xs font-bold text-[#15803D] underline"
+                      >
+                        Download PDF →
+                      </Link>
+                    </div>
+                  )}
+
+                  {/* Syllabus Modules */}
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-bold text-[#10264A] uppercase tracking-wider">
+                      Programme Syllabus ({selected.course?.modules?.length || 0} Modules)
+                    </h3>
+                    <div className="divide-y divide-[#E1E6EC] border border-[#E1E6EC] rounded-[12px]">
+                      {(selected.course?.modules || []).map((mod: any) => (
+                        <div key={mod.id} className="p-4 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-sm font-semibold text-[#10264A]">
+                              Module {mod.moduleNumber}: {mod.title}
+                            </p>
+                            <span className="text-xs text-[#526477] shrink-0">
+                              {mod.durationHours} hrs
+                            </span>
+                          </div>
+                          {mod.summary && (
+                            <p className="text-xs text-[#526477]">{mod.summary}</p>
+                          )}
+                          {Array.isArray(mod.topics) && mod.topics.length > 0 && (
+                            <ul className="pt-1 grid grid-cols-1 sm:grid-cols-2 gap-1">
+                              {mod.topics.map((t: string, idx: number) => (
+                                <li
+                                  key={idx}
+                                  className="text-xs text-[#526477] flex items-center gap-1.5"
+                                >
+                                  <CheckCircle2 className="w-3 h-3 text-[#2463A6] shrink-0" />
+                                  <span>{t}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </StudentShell>
+  );
+}

@@ -32,7 +32,7 @@ export class EmailService {
   }
 
   async sendMail(opts: SendMailOptions): Promise<{ sent: boolean; provider: string }> {
-    const from = process.env.EMAIL_FROM || "VLEARNIN Academy <info@vlearnin.com>";
+    const from = process.env.EMAIL_FROM || "VLearnin Academy <info@vlearnin.com>";
 
     if (process.env.RESEND_API_KEY) {
       try {

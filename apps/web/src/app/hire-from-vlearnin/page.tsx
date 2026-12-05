@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { HireFromVlearninClient } from "@/components/hire/HireFromVlearninClient";
 
 export const metadata: Metadata = {
-  title: "Hire From VLEARNIN | Pre-Trained Talent in Bengaluru",
+  title: "Hire From VLearnin | Pre-Trained Talent in Bengaluru",
   description:
-    "Hire project-ready graduates trained in Power BI, Financial Modelling, AI Business Workflows, and Digital Marketing from VLEARNIN Academy, Bengaluru.",
+    "Hire project-ready graduates trained in Power BI, Financial Modelling, AI Business Workflows, and Digital Marketing from VLearnin Academy, Bengaluru.",
 };
 
 export default function HireFromVlearninPage() {

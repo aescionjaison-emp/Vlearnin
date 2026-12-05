@@ -543,7 +543,7 @@ export function AdminContentManager() {
                 headlineAccent: "Accent Headline",
                 description: "Slide description text.",
                 image: "/images/hero-1.jpg",
-                imageAlt: "VLEARNIN hero slide",
+                imageAlt: "VLearnin hero slide",
                 primaryCta: { label: "Explore Programmes", href: "/courses" },
                 secondaryCta: { label: "Book Free Demo", action: "demo" },
               }),
@@ -918,7 +918,7 @@ export function AdminContentManager() {
               () => ({
                 src: "/images/hero-1.jpg",
                 title: "New Campus Highlight",
-                alt: "VLEARNIN campus environment",
+                alt: "VLearnin campus environment",
               }),
               "Add Gallery Photo",
             )}

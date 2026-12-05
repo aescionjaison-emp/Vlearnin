@@ -90,8 +90,8 @@ export class PublicController {
           ...(q
             ? {
                 OR: [
-                  { title: { contains: q, mode: "insensitive" } },
-                  { summary: { contains: q, mode: "insensitive" } },
+                  { title: { contains: q } },
+                  { summary: { contains: q } },
                 ],
               }
             : {}),
@@ -437,8 +437,8 @@ export class PublicController {
 
     await this.emailService.sendMail({
       to: body.officialEmail,
-      subject: `VLEARNIN Academic Partnerships — Proposal Request Received (${referenceCode})`,
-      html: `<p>Dear ${body.fullName},</p><p>Thank you for reaching out to VLEARNIN Academy on behalf of <strong>${body.institutionName}</strong>. Our Academic Partnerships team has received your request (${referenceCode}) and will connect with you shortly.</p><p>Warm regards,<br/>VLEARNIN Academy, Bengaluru</p>`,
+      subject: `VLearnin Academic Partnerships — Proposal Request Received (${referenceCode})`,
+      html: `<p>Dear ${body.fullName},</p><p>Thank you for reaching out to VLearnin Academy on behalf of <strong>${body.institutionName}</strong>. Our Academic Partnerships team has received your request (${referenceCode}) and will connect with you shortly.</p><p>Warm regards,<br/>VLearnin Academy, Bengaluru</p>`,
     });
 
     await this.notifyAdmin(
@@ -507,7 +507,7 @@ export class PublicController {
   async downloadCompleteBrochure(@Res() res: Response) {
     const buffer = await this.pdfService.generateCompleteBrochure();
     res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", 'attachment; filename="VLEARNIN-Complete-Course-Brochure.pdf"');
+    res.setHeader("Content-Disposition", 'attachment; filename="VLearnin-Complete-Course-Brochure.pdf"');
     res.send(buffer);
   }
 
@@ -515,7 +515,7 @@ export class PublicController {
   async downloadAcademicBrochure(@Res() res: Response) {
     const buffer = await this.pdfService.generateAcademicBrochure();
     res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", 'attachment; filename="VLEARNIN-Academic-Partnerships-Brochure.pdf"');
+    res.setHeader("Content-Disposition", 'attachment; filename="VLearnin-Academic-Partnerships-Brochure.pdf"');
     res.send(buffer);
   }
 
@@ -525,7 +525,7 @@ export class PublicController {
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader(
       "Content-Disposition",
-      `attachment; filename="VLEARNIN-Career-Combos${slug ? `-${slug}` : ""}.pdf"`,
+      `attachment; filename="VLearnin-Career-Combos${slug ? `-${slug}` : ""}.pdf"`,
     );
     res.send(buffer);
   }
@@ -537,7 +537,7 @@ export class PublicController {
       throw new NotFoundException("Course syllabus not found");
     }
     res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `attachment; filename="VLEARNIN-Syllabus-${slug}.pdf"`);
+    res.setHeader("Content-Disposition", `attachment; filename="VLearnin-Syllabus-${slug}.pdf"`);
     res.send(buffer);
   }
 
@@ -560,7 +560,7 @@ export class PublicController {
       return {
         found: false,
         status: "INVALID",
-        message: "Certificate not found. Please check the Certificate ID or contact VLEARNIN.",
+        message: "Certificate not found. Please check the Certificate ID or contact VLearnin.",
       };
     }
 
@@ -626,7 +626,7 @@ export class PublicController {
       return {
         found: false,
         status: "INVALID",
-        message: "Certificate not found. Please check the Certificate ID or contact VLEARNIN.",
+        message: "Certificate not found. Please check the Certificate ID or contact VLearnin.",
       };
     }
 

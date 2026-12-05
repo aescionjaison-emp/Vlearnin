@@ -528,7 +528,7 @@ export function HomeCatalogSections({
         </div>
       </section>
 
-      {/* VLEARNIN ADVANTAGES */}
+      {/* VLearnin ADVANTAGES */}
       <section className="py-16 lg:py-24 bg-[#F7F8FA] border-b border-[#E1E6EC]">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <ScrollPop className="lg:col-span-5 relative aspect-[4/3] lg:aspect-[4/5] border border-[#E1E6EC] rounded-[12px] shadow-xs bg-white overflow-hidden">
@@ -551,7 +551,7 @@ export function HomeCatalogSections({
             <ScrollPop>
               <div className="flex items-center gap-2.5 mb-2">
                 <span className="h-[2px] w-7 bg-[#C49A59]" />
-                <span className="type-eyebrow text-[#526477]">The VLEARNIN Advantage</span>
+                <span className="type-eyebrow text-[#526477]">The VLearnin Advantage</span>
               </div>
               <EditableText
                 as="h2"
@@ -866,7 +866,7 @@ export function HomeCatalogSections({
               createItem={() => ({
                 src: "/images/hero-1.jpg",
                 title: "New Campus Highlight",
-                alt: "VLEARNIN campus learning environment",
+                alt: "VLearnin campus learning environment",
               })}
             />
           </div>

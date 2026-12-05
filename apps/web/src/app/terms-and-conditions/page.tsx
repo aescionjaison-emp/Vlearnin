@@ -4,7 +4,7 @@ import { BRAND } from "@vlearnin/shared";
 
 export const metadata: Metadata = {
   title: "Terms & Conditions",
-  description: "Terms and Conditions for VLEARNIN Academy programmes, certifications, and website use.",
+  description: "Terms and Conditions for VLearnin Academy programmes, certifications, and website use.",
 };
 
 export default function TermsAndConditionsPage() {
@@ -20,7 +20,7 @@ export default function TermsAndConditionsPage() {
         <div className="space-y-4 text-sm text-[#10264A] leading-relaxed">
           <h2 className="text-xl font-bold text-[#10264A] pt-2">1. Certification Eligibility</h2>
           <p>
-            VLEARNIN certificates are issued upon meeting attendance requirements and completing
+            VLearnin certificates are issued upon meeting attendance requirements and completing
             the practical capstone project and assessment. Issued credentials can be verified online
             and may be revoked if obtained through misrepresentation.
           </p>
