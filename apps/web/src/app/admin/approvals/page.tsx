@@ -16,9 +16,11 @@ export default function AdminApprovalsPage() {
   const load = async () => {
     try {
       const res = await adminFetch<{ submissions: any[] }>("/admin/approvals");
-      const list = res.submissions || [];
+      const list = (res.submissions || []).filter((s) => s.status !== "REJECTED");
       setSubmissions(list);
-      if (!selectedId && list[0]?.id) setSelectedId(list[0].id);
+      if (!selectedId || !list.some((s) => s.id === selectedId)) {
+        setSelectedId(list[0]?.id || "");
+      }
     } catch {
       // ignore
     }
@@ -58,7 +60,9 @@ export default function AdminApprovalsPage() {
       method: "POST",
       body: JSON.stringify({ summary: changeReason || "Does not meet academic standards" }),
     });
-    setFeedback("Submission rejected.");
+    setSelectedId("");
+    setChangeReason("");
+    setFeedback("Submission rejected and removed from the approval queue.");
     await load();
   };
 

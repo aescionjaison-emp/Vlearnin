@@ -160,6 +160,7 @@ export class AdminApprovalsController {
   @RequirePermissions("COURSES_READ")
   async listApprovals() {
     const submissions = await this.prisma.courseSubmission.findMany({
+      where: { status: { not: "REJECTED" } },
       include: {
         creator: {
           select: { id: true, fullName: true, email: true, designation: true, photoUrl: true },

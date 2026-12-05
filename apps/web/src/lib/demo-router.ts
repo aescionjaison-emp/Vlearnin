@@ -436,10 +436,12 @@ export function handleDemoAdminRequest<T = any>(
 
   if (cleanPath === "/admin/approvals" && method === "GET") {
     return {
-      submissions: (state.submissions || []).map((sub: any) => ({
-        ...sub,
-        course: state.courses.find((c) => c.id === sub.courseId) || sub.course,
-      })),
+      submissions: (state.submissions || [])
+        .filter((sub: any) => sub.status !== "REJECTED")
+        .map((sub: any) => ({
+          ...sub,
+          course: state.courses.find((c) => c.id === sub.courseId) || sub.course,
+        })),
     } as T;
   }
 
@@ -489,6 +491,7 @@ export function handleDemoAdminRequest<T = any>(
       sub.adminSummary = body?.summary || "Rejected";
       const course = state.courses.find((c) => c.id === sub.courseId);
       if (course) course.approvalStatus = "REJECTED";
+      state.submissions = (state.submissions || []).filter((s: any) => s.id !== subId);
       saveDemoState(state);
     }
     return { ok: true } as T;

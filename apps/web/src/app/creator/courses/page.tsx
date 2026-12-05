@@ -69,6 +69,10 @@ function CreatorCoursesContent({
       setEditOverview(selected.overview || "");
       setEditIdealFor(selected.idealFor || "");
       setEditDurationHours(Number(selected.durationHours || 30));
+      setLessonForm((prev) => ({
+        ...prev,
+        moduleId: selected.modules?.[0]?.id || "",
+      }));
     }
   }, [selected?.id, selected?.title, selected?.summary, selected?.overview]);
 
