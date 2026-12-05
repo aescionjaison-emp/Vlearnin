@@ -33,6 +33,17 @@ export async function studentFetch<T = any>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
+  if (
+    typeof window !== "undefined" &&
+    !process.env.NEXT_PUBLIC_API_URL &&
+    window.location.hostname !== "localhost" &&
+    window.location.hostname !== "127.0.0.1"
+  ) {
+    throw new Error(
+      "Live backend API is not connected yet (NEXT_PUBLIC_API_URL is not configured for this Firebase Hosting deployment). Please deploy the NestJS API or test locally at http://localhost:3000/student/login.",
+    );
+  }
+
   const method = (init.method || "GET").toUpperCase();
   const headers: Record<string, string> = {
     ...(init.body && !(init.body instanceof FormData)
@@ -46,11 +57,18 @@ export async function studentFetch<T = any>(
     if (csrf) headers["x-csrf-token"] = csrf;
   }
 
-  const res = await fetch(getApiUrl(path), {
-    ...init,
-    headers,
-    credentials: "include",
-  });
+  let res: Response;
+  try {
+    res = await fetch(getApiUrl(path), {
+      ...init,
+      headers,
+      credentials: "include",
+    });
+  } catch {
+    throw new Error(
+      `Unable to connect to VLearnin API (${getApiUrl("")}). Make sure the backend server is running.`,
+    );
+  }
 
   if (!res.ok) {
     let message = `Request failed (${res.status})`;

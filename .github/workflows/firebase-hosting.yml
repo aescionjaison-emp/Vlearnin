@@ -30,6 +30,7 @@ jobs:
       - name: Build shared package and static web export
         env:
           FIREBASE_EXPORT: "true"
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || secrets.NEXT_PUBLIC_API_URL }}
         run: |
           pnpm --filter @vlearnin/shared build
           pnpm --filter @vlearnin/web build

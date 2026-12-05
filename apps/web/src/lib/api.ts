@@ -12,6 +12,13 @@ export const API_BASE_URL =
 
 export function getApiUrl(path: string): string {
   const clean = path.startsWith("/") ? path : `/${path}`;
+  if (
+    typeof window !== "undefined" &&
+    !process.env.NEXT_PUBLIC_API_URL &&
+    window.location.hostname === "127.0.0.1"
+  ) {
+    return `http://127.0.0.1:4000/api${clean}`;
+  }
   return `${API_BASE_URL}${clean}`;
 }
 
