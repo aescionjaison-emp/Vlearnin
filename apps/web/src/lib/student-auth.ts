@@ -1,6 +1,13 @@
 "use client";
 
 import { getApiUrl } from "./api";
+import { handleDemoStudentRequest } from "./demo-router";
+import {
+  demoStudentLogin,
+  demoStudentLogout,
+  demoStudentRegister,
+  shouldUseDemoMode,
+} from "./demo-store";
 
 export interface StudentProfile {
   id: string;
@@ -33,15 +40,8 @@ export async function studentFetch<T = any>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
-  if (
-    typeof window !== "undefined" &&
-    !process.env.NEXT_PUBLIC_API_URL &&
-    window.location.hostname !== "localhost" &&
-    window.location.hostname !== "127.0.0.1"
-  ) {
-    throw new Error(
-      "Live backend API is not connected yet (NEXT_PUBLIC_API_URL is not configured for this Firebase Hosting deployment). Please deploy the NestJS API or test locally at http://localhost:3000/student/login.",
-    );
+  if (shouldUseDemoMode()) {
+    return handleDemoStudentRequest<T>(path, init);
   }
 
   const method = (init.method || "GET").toUpperCase();
@@ -65,9 +65,7 @@ export async function studentFetch<T = any>(
       credentials: "include",
     });
   } catch {
-    throw new Error(
-      `Unable to connect to VLearnin API (${getApiUrl("")}). Make sure the backend server is running.`,
-    );
+    return handleDemoStudentRequest<T>(path, init);
   }
 
   if (!res.ok) {
@@ -100,6 +98,9 @@ export async function getStudentMe(): Promise<{
 }
 
 export async function loginStudent(email: string, password: string) {
+  if (shouldUseDemoMode()) {
+    return demoStudentLogin(email, password);
+  }
   return studentFetch<{ student: StudentProfile; csrfToken: string }>(
     "/student/auth/login",
     {
@@ -118,6 +119,9 @@ export async function registerStudent(input: {
   degree?: string;
   city?: string;
 }) {
+  if (shouldUseDemoMode()) {
+    return demoStudentRegister(input);
+  }
   return studentFetch<{ student: StudentProfile; csrfToken: string }>(
     "/student/auth/register",
     {
@@ -138,7 +142,14 @@ export async function loginStudentGoogle(idToken: string) {
 }
 
 export async function logoutStudent() {
-  return studentFetch("/student/auth/logout", { method: "POST" });
+  demoStudentLogout();
+  if (!shouldUseDemoMode()) {
+    try {
+      await studentFetch("/student/auth/logout", { method: "POST" });
+    } catch {
+      // ignore
+    }
+  }
 }
 
 export async function enrollInCourse(input: {

@@ -1,6 +1,12 @@
 "use client";
 
 import { getApiUrl } from "./api";
+import { handleDemoAdminRequest } from "./demo-router";
+import {
+  demoAdminLogin,
+  demoAdminLogout,
+  shouldUseDemoMode,
+} from "./demo-store";
 
 export interface AdminUser {
   id: string;
@@ -24,15 +30,8 @@ export async function adminFetch<T = any>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
-  if (
-    typeof window !== "undefined" &&
-    !process.env.NEXT_PUBLIC_API_URL &&
-    window.location.hostname !== "localhost" &&
-    window.location.hostname !== "127.0.0.1"
-  ) {
-    throw new Error(
-      "Live backend API is not connected yet (NEXT_PUBLIC_API_URL is not configured for this Firebase Hosting deployment). Please deploy the NestJS API or sign in locally at http://localhost:3000/admin/login.",
-    );
+  if (shouldUseDemoMode()) {
+    return handleDemoAdminRequest<T>(path, init);
   }
 
   const method = (init.method || "GET").toUpperCase();
@@ -56,9 +55,7 @@ export async function adminFetch<T = any>(
       credentials: "include",
     });
   } catch {
-    throw new Error(
-      `Unable to connect to VLearnin API (${getApiUrl("")}). Make sure the backend server is running.`,
-    );
+    return handleDemoAdminRequest<T>(path, init);
   }
 
   if (!res.ok) {
@@ -77,6 +74,26 @@ export async function adminFetch<T = any>(
     return res.json();
   }
   return res as unknown as T;
+}
+
+export async function loginAdminPassword(email: string, password: string) {
+  if (shouldUseDemoMode()) {
+    return demoAdminLogin(email, password);
+  }
+  try {
+    return await adminFetch<{ user: AdminUser; csrfToken: string }>(
+      "/auth/login",
+      {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      },
+    );
+  } catch (err) {
+    if (err instanceof Error && err.message.includes("Unable to connect")) {
+      return demoAdminLogin(email, password);
+    }
+    throw err;
+  }
 }
 
 export async function requestAdminOtp(email: string) {
@@ -111,10 +128,13 @@ export async function getAdminSession(): Promise<AdminUser | null> {
 }
 
 export async function logoutAdmin() {
-  try {
-    await adminFetch("/auth/admin/logout", { method: "POST" });
-  } catch {
-    // ignore
+  demoAdminLogout();
+  if (!shouldUseDemoMode()) {
+    try {
+      await adminFetch("/auth/admin/logout", { method: "POST" });
+    } catch {
+      // ignore
+    }
   }
 }
 

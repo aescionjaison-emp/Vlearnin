@@ -1,0 +1,527 @@
+"use client";
+
+import { OFFICIAL_CATEGORIES, OFFICIAL_COURSES } from "@vlearnin/shared";
+
+const STORAGE_KEY = "vlearnin_demo_platform_v1";
+const ADMIN_SESSION_KEY = "vlearnin_demo_admin_session";
+const STUDENT_SESSION_KEY = "vlearnin_demo_student_session";
+
+export interface DemoState {
+  adminUsers: Array<{
+    id: string;
+    email: string;
+    name: string;
+    password: string;
+    role: string;
+    permissions: string[];
+    accountStatus: string;
+    isActive: boolean;
+    phone?: string;
+    lastLoginAt?: string;
+    createdAt: string;
+  }>;
+  students: Array<{
+    id: string;
+    studentCode: string;
+    fullName: string;
+    displayName?: string;
+    email: string;
+    password: string;
+    phone?: string;
+    city?: string;
+    qualification?: string;
+    collegeName?: string;
+    preferredMode: string;
+    accountStatus: string;
+    emailVerified: boolean;
+    createdAt: string;
+  }>;
+  mentors: Array<{
+    id: string;
+    mentorCode: string;
+    fullName: string;
+    email: string;
+    phone?: string;
+    designation: string;
+    specialization: string;
+    bio?: string;
+    status: string;
+    assignments: Array<{ courseId: string; course: { id: string; title: string } }>;
+  }>;
+  courses: Array<any>;
+  batches: Array<any>;
+  enrollments: Array<any>;
+  certificates: Array<any>;
+  certificateTemplates: Array<any>;
+  notifications: Array<any>;
+  auditLogs: Array<any>;
+  siteContent: Array<any>;
+  siteVersions: Array<any>;
+  media: Array<any>;
+  backups: Array<any>;
+}
+
+const ALL_PERMISSIONS = [
+  "DASHBOARD_VIEW",
+  "STUDENTS_READ",
+  "STUDENTS_WRITE",
+  "COURSES_READ",
+  "COURSES_WRITE",
+  "MENTORS_READ",
+  "MENTORS_WRITE",
+  "CONTENT_READ",
+  "CONTENT_WRITE",
+  "CONTENT_PUBLISH",
+  "CERTIFICATES_READ",
+  "CERTIFICATES_ISSUE",
+  "CERTIFICATES_REVOKE",
+  "BACKUP_EXPORT",
+  "BACKUP_IMPORT",
+  "BACKUP_RESTORE",
+  "ACCESS_MANAGE",
+  "AUDIT_VIEW",
+  "SETTINGS_MANAGE",
+];
+
+const CREATOR_PERMISSIONS = [
+  "DASHBOARD_VIEW",
+  "COURSES_READ",
+  "COURSES_WRITE",
+  "MENTORS_READ",
+  "MENTORS_WRITE",
+  "CONTENT_READ",
+  "CONTENT_WRITE",
+  "CONTENT_PUBLISH",
+  "CERTIFICATES_READ",
+  "CERTIFICATES_ISSUE",
+];
+
+function createInitialState(): DemoState {
+  const now = new Date().toISOString();
+  const courses = OFFICIAL_COURSES.map((c, idx) => {
+    const cat = OFFICIAL_CATEGORIES.find((k) => k.slug === c.categorySlug);
+    return {
+      id: `course-${idx + 1}`,
+      slug: c.slug,
+      title: c.title,
+      categoryId: c.categorySlug,
+      category: { id: c.categorySlug, name: cat?.name || "Certification" },
+      durationHours: c.durationHours,
+      durationLabel: c.durationLabel,
+      summary: c.summary,
+      overview: c.overview,
+      idealFor: c.idealFor,
+      feeDisplay: "Contact Admissions",
+      batchDetails: "Weekday & Weekend Batches",
+      status: "PUBLISHED",
+      modules: (c.modules || []).map((m, mIdx) => ({
+        id: `mod-${idx + 1}-${mIdx + 1}`,
+        moduleNumber: m.moduleNumber || mIdx + 1,
+        title: m.title,
+        summary: m.summary,
+        durationHours: m.durationHours || 6,
+        topics: m.topics || [],
+      })),
+    };
+  });
+
+  const mentors = [
+    {
+      id: "mentor-1",
+      mentorCode: "VLN-MNT-101",
+      fullName: "Ananya Rao",
+      email: "ananya.rao@vlearnin.example",
+      phone: "+91 98450 11223",
+      designation: "Lead AI & Business Analytics Mentor",
+      specialization: "Generative AI, Power BI, SQL & Applied Analytics",
+      bio: "Former Senior Analytics Consultant with 9+ years of industry experience.",
+      status: "ACTIVE",
+      assignments: [
+        { courseId: courses[0].id, course: { id: courses[0].id, title: courses[0].title } },
+        { courseId: courses[1].id, course: { id: courses[1].id, title: courses[1].title } },
+      ],
+    },
+    {
+      id: "mentor-2",
+      mentorCode: "VLN-MNT-102",
+      fullName: "Karthik Menon",
+      email: "karthik.menon@vlearnin.example",
+      phone: "+91 98450 44556",
+      designation: "Corporate Finance & Growth Mentor",
+      specialization: "Financial Modelling, Valuation & Digital Performance",
+      bio: "CFA charterholder and corporate finance trainer.",
+      status: "ACTIVE",
+      assignments: [
+        { courseId: courses[2].id, course: { id: courses[2].id, title: courses[2].title } },
+      ],
+    },
+  ];
+
+  const batches = [
+    {
+      id: "batch-1",
+      batchCode: "VLN-AI-2026-W1",
+      name: "Weekend Morning Cohort — Rajajinagar & Hybrid",
+      courseId: courses[0].id,
+      course: { id: courses[0].id, title: courses[0].title, slug: courses[0].slug },
+      mentorId: mentors[0].id,
+      mentor: { id: mentors[0].id, fullName: mentors[0].fullName, designation: mentors[0].designation },
+      learningMode: "Classroom & Hybrid (Rajajinagar)",
+      schedule: "Sat & Sun · 10:00 AM – 1:00 PM IST",
+      startDate: "2026-06-06T04:30:00Z",
+      capacity: 25,
+      status: "ACTIVE",
+    },
+    {
+      id: "batch-2",
+      batchCode: "VLN-PBI-2026-W1",
+      name: "Weekday Evening Practical Batch",
+      courseId: courses[1].id,
+      course: { id: courses[1].id, title: courses[1].title, slug: courses[1].slug },
+      mentorId: mentors[0].id,
+      mentor: { id: mentors[0].id, fullName: mentors[0].fullName, designation: mentors[0].designation },
+      learningMode: "Classroom & Hybrid (Rajajinagar)",
+      schedule: "Mon, Wed, Fri · 6:00 PM – 8:00 PM IST",
+      startDate: "2026-06-15T12:30:00Z",
+      capacity: 30,
+      status: "UPCOMING",
+    },
+  ];
+
+  const students = [
+    {
+      id: "stu-1",
+      studentCode: "VLN-STU-100001",
+      fullName: "Aarav Sharma",
+      displayName: "Aarav",
+      email: "student@vlearnin.com",
+      password: "Student@2026",
+      phone: "+91 99001 12233",
+      city: "Bengaluru",
+      qualification: "B.Com",
+      collegeName: "MES College of Arts, Commerce & Science, Bengaluru",
+      preferredMode: "Classroom (Rajajinagar)",
+      accountStatus: "ACTIVE",
+      emailVerified: true,
+      createdAt: now,
+    },
+    {
+      id: "stu-2",
+      studentCode: "VLN-STU-100002",
+      fullName: "Diya Nair",
+      displayName: "Diya",
+      email: "student2@vlearnin.com",
+      password: "Student@2026",
+      phone: "+91 99002 33445",
+      city: "Bengaluru",
+      qualification: "BBA",
+      collegeName: "Mount Carmel College, Bengaluru",
+      preferredMode: "Hybrid (Classroom + Live Online)",
+      accountStatus: "ACTIVE",
+      emailVerified: true,
+      createdAt: now,
+    },
+  ];
+
+  const enrollments = [
+    {
+      id: "enr-1",
+      studentId: "stu-1",
+      courseId: courses[0].id,
+      batchId: batches[0].id,
+      batchCode: batches[0].batchCode,
+      learningMode: "Classroom (Rajajinagar)",
+      status: "COMPLETED",
+      registeredAt: "2026-04-10T09:00:00Z",
+      enrolledAt: "2026-04-10T09:00:00Z",
+    },
+    {
+      id: "enr-2",
+      studentId: "stu-1",
+      courseId: courses[1].id,
+      batchId: batches[1].id,
+      batchCode: batches[1].batchCode,
+      learningMode: "Classroom (Rajajinagar)",
+      status: "ACTIVE",
+      registeredAt: "2026-05-15T09:00:00Z",
+      enrolledAt: "2026-05-15T09:00:00Z",
+    },
+  ];
+
+  const certificates = [
+    {
+      id: "cert-1",
+      certificateId: "VLN-2026-841209",
+      studentId: "stu-1",
+      courseId: courses[0].id,
+      recipientName: "Aarav Sharma",
+      programmeTitle: courses[0].title,
+      programmeDuration: "30 Hours (5 Modules × 6 Hours)",
+      grade: "Distinction",
+      completionDate: "2026-05-20T12:00:00Z",
+      issueDate: "2026-05-21T10:00:00Z",
+      issuingAuthority: "Ananya Rao · VLearnin Academy, Bengaluru",
+      status: "ACTIVE",
+    },
+  ];
+
+  return {
+    adminUsers: [
+      {
+        id: "adm-1",
+        email: "admin@vlearnin.com",
+        name: "VLearnin Super Admin",
+        password: "Admin@2026",
+        role: "SUPER_ADMIN",
+        permissions: ALL_PERMISSIONS,
+        accountStatus: "ACTIVE",
+        isActive: true,
+        phone: "+91 70223 37580",
+        lastLoginAt: now,
+        createdAt: now,
+      },
+      {
+        id: "adm-2",
+        email: "creator@vlearnin.com",
+        name: "VLearnin Content Creator",
+        password: "Creator@2026",
+        role: "COURSE_MANAGER",
+        permissions: CREATOR_PERMISSIONS,
+        accountStatus: "ACTIVE",
+        isActive: true,
+        phone: "+91 70223 37581",
+        lastLoginAt: now,
+        createdAt: now,
+      },
+    ],
+    students,
+    mentors,
+    courses,
+    batches,
+    enrollments,
+    certificates,
+    certificateTemplates: [
+      {
+        id: "tpl-1",
+        name: "VLearnin Classic Navy & Gold",
+        description: "Official VLearnin 30-hour certification credential layout.",
+        isDefault: true,
+        layoutJson: {
+          primaryColor: "#10264A",
+          accentColor: "#C49A59",
+          titleText: "CERTIFICATE OF PRACTICAL COMPLETION",
+          subtitleText: "THE V-WAY TO LEARN, BUILD & LEAD",
+          signatoryName: "VLearnin Academic Board",
+          signatoryTitle: "Director of Academic Programs, Bengaluru",
+        },
+      },
+    ],
+    notifications: [
+      {
+        id: "notif-1",
+        recipientType: "ADMIN",
+        title: "VLearnin Demo Platform Ready",
+        message: "Admin, Creator, and Student demo accounts are active.",
+        category: "INFO",
+        isRead: false,
+        createdAt: now,
+      },
+      {
+        id: "notif-2",
+        recipientType: "STUDENT",
+        recipientId: "stu-1",
+        title: "Certificate Issued: VLN-2026-841209",
+        message: `Your verified certificate for ${courses[0].title} is ready.`,
+        category: "SUCCESS",
+        isRead: false,
+        createdAt: now,
+      },
+    ],
+    auditLogs: [
+      {
+        id: "log-1",
+        actorEmail: "admin@vlearnin.com",
+        action: "DEMO_PLATFORM_INITIALIZED",
+        entityType: "System",
+        result: "SUCCESS",
+        createdAt: now,
+      },
+    ],
+    siteContent: [
+      {
+        key: "home_hero",
+        section: "home_hero",
+        content: {
+          headline: "The V-Way to Learn, Build & Lead.",
+          subtext:
+            "Practical 30-hour certification programmes in AI, Power BI, Financial Modelling & Digital Media in Bengaluru.",
+          ctaLabel: "Explore Programmes",
+          accentColor: "#2463A6",
+        },
+      },
+    ],
+    siteVersions: [],
+    media: [
+      {
+        id: "media-1",
+        fileName: "hero-1.jpg",
+        publicUrl: "/images/hero-1.jpg",
+        altText: "VLearnin Bengaluru Classroom",
+      },
+    ],
+    backups: [],
+  };
+}
+
+export function getDemoState(): DemoState {
+  if (typeof window === "undefined") return createInitialState();
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      const init = createInitialState();
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(init));
+      return init;
+    }
+    return JSON.parse(raw) as DemoState;
+  } catch {
+    return createInitialState();
+  }
+}
+
+export function saveDemoState(state: DemoState) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore
+  }
+}
+
+export function shouldUseDemoMode(): boolean {
+  if (typeof window === "undefined") return false;
+  if (process.env.NEXT_PUBLIC_API_URL) return false;
+  return (
+    window.location.hostname !== "localhost" &&
+    window.location.hostname !== "127.0.0.1"
+  );
+}
+
+export function demoAdminLogin(email: string, password: string) {
+  const state = getDemoState();
+  const norm = email.trim().toLowerCase();
+  const user = state.adminUsers.find(
+    (u) => u.email.toLowerCase() === norm && u.password === password,
+  );
+  if (!user) {
+    throw new Error("Invalid Admin or Creator email / password.");
+  }
+  if (!user.isActive || user.accountStatus !== "ACTIVE") {
+    throw new Error("Administrator account is suspended.");
+  }
+  const sessionUser = {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    permissions: user.permissions,
+    phone: user.phone,
+  };
+  window.localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(sessionUser));
+  state.auditLogs.unshift({
+    id: `log-${Date.now()}`,
+    actorEmail: user.email,
+    action: "ADMIN_DEMO_LOGIN",
+    entityType: "AdminUser",
+    result: "SUCCESS",
+    createdAt: new Date().toISOString(),
+  });
+  saveDemoState(state);
+  return { user: sessionUser, csrfToken: "demo-csrf" };
+}
+
+export function getDemoAdminSession() {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(ADMIN_SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function demoAdminLogout() {
+  if (typeof window !== "undefined") {
+    window.localStorage.removeItem(ADMIN_SESSION_KEY);
+  }
+}
+
+export function demoStudentLogin(email: string, password: string) {
+  const state = getDemoState();
+  const norm = email.trim().toLowerCase();
+  const student = state.students.find(
+    (s) => s.email.toLowerCase() === norm && s.password === password,
+  );
+  if (!student) {
+    throw new Error("Invalid student email or password.");
+  }
+  if (student.accountStatus !== "ACTIVE") {
+    throw new Error("Student account is suspended.");
+  }
+  const { password: _p, ...safe } = student;
+  const profile = { ...safe, role: "STUDENT" as const };
+  window.localStorage.setItem(STUDENT_SESSION_KEY, JSON.stringify(profile));
+  return { student: profile, csrfToken: "demo-student-csrf" };
+}
+
+export function demoStudentRegister(input: {
+  fullName: string;
+  email: string;
+  password: string;
+  phone?: string;
+  college?: string;
+  degree?: string;
+}) {
+  const state = getDemoState();
+  const norm = input.email.trim().toLowerCase();
+  if (state.students.some((s) => s.email.toLowerCase() === norm)) {
+    throw new Error("An account with this email already exists.");
+  }
+  const created = {
+    id: `stu-${Date.now()}`,
+    studentCode: `VLN-STU-${Math.floor(100000 + Math.random() * 900000)}`,
+    fullName: input.fullName.trim(),
+    displayName: input.fullName.trim().split(" ")[0],
+    email: norm,
+    password: input.password,
+    phone: input.phone || "",
+    city: "Bengaluru",
+    qualification: input.degree || "B.Com",
+    collegeName: input.college || "VLearnin Demo Learner",
+    preferredMode: "Classroom (Rajajinagar)",
+    accountStatus: "ACTIVE",
+    emailVerified: true,
+    createdAt: new Date().toISOString(),
+  };
+  state.students.unshift(created);
+  saveDemoState(state);
+  const { password: _p, ...safe } = created;
+  const profile = { ...safe, role: "STUDENT" as const };
+  window.localStorage.setItem(STUDENT_SESSION_KEY, JSON.stringify(profile));
+  return { student: profile, csrfToken: "demo-student-csrf" };
+}
+
+export function getDemoStudentSession() {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(STUDENT_SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function demoStudentLogout() {
+  if (typeof window !== "undefined") {
+    window.localStorage.removeItem(STUDENT_SESSION_KEY);
+  }
+}

@@ -184,18 +184,48 @@ function StudentLoginContent() {
             </button>
           </form>
 
-          <div className="pt-3 border-t border-[#E1E6EC] flex items-center justify-between text-xs text-[#526477]">
-            <span>New to VLearnin?</span>
-            <Link
-              href={
-                enrollSlug
-                  ? `/student/register?enroll=${encodeURIComponent(enrollSlug)}`
-                  : "/student/register"
-              }
-              className="font-semibold text-[#2463A6] hover:underline"
+          <div className="pt-3 border-t border-[#E1E6EC] space-y-3">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={async () => {
+                setEmail("student@vlearnin.com");
+                setPassword("Student@2026");
+                setLoading(true);
+                setError("");
+                try {
+                  await loginStudent("student@vlearnin.com", "Student@2026");
+                  await postAuthRedirect();
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : "Demo login failed");
+                } finally {
+                  setLoading(false);
+                }
+              }}
+              className="w-full text-left p-3 rounded-[10px] bg-[#FAF9F6] hover:bg-[#F1F6FB] border border-[#E1E6EC] hover:border-[#2463A6] transition-colors cursor-pointer"
             >
-              Create Student Account →
-            </Link>
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#10264A]">Demo Student Account</span>
+                <span className="text-[11px] font-semibold text-[#2463A6]">Sign in →</span>
+              </div>
+              <p className="text-[11px] font-mono text-[#526477] mt-0.5">
+                ID: student@vlearnin.com · Pass: Student@2026
+              </p>
+            </button>
+
+            <div className="flex items-center justify-between text-xs text-[#526477]">
+              <span>New to VLearnin?</span>
+              <Link
+                href={
+                  enrollSlug
+                    ? `/student/register?enroll=${encodeURIComponent(enrollSlug)}`
+                    : "/student/register"
+                }
+                className="font-semibold text-[#2463A6] hover:underline"
+              >
+                Create Student Account →
+              </Link>
+            </div>
           </div>
         </div>
 
