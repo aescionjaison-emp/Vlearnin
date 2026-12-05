@@ -675,6 +675,12 @@ export function handleDemoStudentRequest<T = any>(
     const progress = (state as any).demoProgress || [];
     const totalLessons = modules.reduce((s: number, m: any) => s + m.lessons.length, 0);
     const completedCount = progress.filter((p: any) => p.completed && p.courseId === course.id).length;
+    const quizAttempts = ((state as any).demoQuizAttempts || []).filter(
+      (a: any) => a.studentId === currentStudent?.id && a.courseId === course.id,
+    );
+    const asgSubs = ((state as any).demoAssignmentSubmissions || []).filter(
+      (s: any) => s.studentId === currentStudent?.id && s.courseId === course.id,
+    );
     return {
       enrollment: {
         ...(enr || { id: "demo-enr", courseId: course.id, status: "ACTIVE" }),
@@ -686,28 +692,32 @@ export function handleDemoStudentRequest<T = any>(
       progress,
       assignments: [
         {
-          id: "asg-1",
+          id: `asg-${course.id}`,
           title: `${course.title} — Applied Capstone`,
           instructions: "Submit your completed project workbook or presentation link.",
-          submission: null,
+          submission: asgSubs[0] || null,
         },
       ],
       quizzes: [
         {
-          id: "quiz-1",
-          title: `${course.title} — Readiness Check`,
+          id: `quiz-${course.id}`,
+          title: `${course.title} — Readiness Assessment`,
           passingScore: 70,
           questionsJson: [
             {
               id: "q1",
               prompt: "Which approach best aligns with VLearnin's 30-hour model?",
               options: ["Theory only", "Applied project + mentorship", "Memorization", "None"],
+              correctIndex: 1,
             },
           ],
-          attempts: [],
+          attempts: quizAttempts,
         },
       ],
-      certificate: state.certificates.find((c) => c.courseId === course.id) || null,
+      certificate:
+        state.certificates.find(
+          (c) => c.studentId === currentStudent?.id && c.courseId === course.id,
+        ) || null,
     } as T;
   }
   if (path === "/student/progress" && method === "POST") {
@@ -728,10 +738,105 @@ export function handleDemoStudentRequest<T = any>(
     return { progress: existing || progress[progress.length - 1] } as T;
   }
   if (path.startsWith("/student/quizzes/") && path.endsWith("/submit")) {
-    return { score: 100, passed: true, correct: 1, total: 1 } as T;
+    const quizId = path.split("/")[3];
+    const courseId = quizId.replace(/^quiz-/, "");
+    const answers = body?.answers || {};
+    const selected = answers.q1 ?? answers["0"];
+    const correct = selected === 1 ? 1 : 0;
+    const score = selected === undefined ? 0 : correct === 1 ? 100 : 0;
+    const passed = score >= 70;
+    const attempts = ((state as any).demoQuizAttempts =
+      (state as any).demoQuizAttempts || []);
+    attempts.unshift({
+      id: `att-${Date.now()}`,
+      quizId,
+      courseId,
+      studentId: currentStudent?.id,
+      score,
+      passed,
+      submittedAt: new Date().toISOString(),
+    });
+    saveDemoState(state);
+    return { score, passed, correct, total: 1 } as T;
   }
   if (path.startsWith("/student/assignments/") && path.endsWith("/submit")) {
-    return { submission: { status: "SUBMITTED", notes: body.notes } } as T;
+    const asgId = path.split("/")[3];
+    const courseId = asgId.replace(/^asg-/, "");
+    const subs = ((state as any).demoAssignmentSubmissions =
+      (state as any).demoAssignmentSubmissions || []);
+    const submission = {
+      id: `asub-${Date.now()}`,
+      assignmentId: asgId,
+      courseId,
+      studentId: currentStudent?.id,
+      status: "SUBMITTED",
+      submissionUrl: body?.submissionUrl || "",
+      notes: body?.notes || "",
+      submittedAt: new Date().toISOString(),
+    };
+    subs.unshift(submission);
+    saveDemoState(state);
+    return { submission } as T;
+  }
+  if (path === "/student/certificates/generate" && method === "POST") {
+    if (!currentStudent) throw new Error("Student session required.");
+    const course = state.courses.find((c) => c.id === body?.courseId);
+    if (!course) throw new Error("Course not found.");
+    const totalLessons = (course.modules || []).reduce(
+      (s: number, m: any) =>
+        s + (Array.isArray(m.lessons) && m.lessons.length > 0 ? m.lessons.length : 2),
+      0,
+    );
+    const progress = ((state as any).demoProgress || []).filter(
+      (p: any) => p.completed && p.courseId === course.id,
+    );
+    if (totalLessons > 0 && progress.length < totalLessons) {
+      throw new Error("Please complete all course lessons before generating your certificate.");
+    }
+    const passedQuiz = ((state as any).demoQuizAttempts || []).some(
+      (a: any) =>
+        a.studentId === currentStudent.id && a.courseId === course.id && a.passed,
+    );
+    if (!passedQuiz) {
+      throw new Error("Please pass the course assessment before generating your certificate.");
+    }
+    let cert = state.certificates.find(
+      (c) => c.studentId === currentStudent.id && c.courseId === course.id,
+    );
+    if (!cert) {
+      cert = {
+        id: `cert-${Date.now()}`,
+        certificateId: `VLN-CERT-${new Date().getFullYear()}-${String(
+          state.certificates.length + 1,
+        ).padStart(4, "0")}`,
+        studentId: currentStudent.id,
+        courseId: course.id,
+        recipientName: currentStudent.fullName,
+        programmeTitle: course.title,
+        programmeDuration: course.durationLabel || `${course.durationHours || 30} Hours`,
+        grade: "Merit",
+        status: "ACTIVE",
+        issueDate: new Date().toISOString(),
+        issuingAuthority: "VLearnin Academic Board, Bengaluru",
+      };
+      state.certificates.unshift(cert);
+      const enr = state.enrollments.find(
+        (e) => e.studentId === currentStudent.id && e.courseId === course.id,
+      );
+      if (enr) enr.status = "COMPLETED";
+      state.notifications.unshift({
+        id: `notif-${Date.now()}`,
+        recipientType: "STUDENT",
+        recipientId: currentStudent.id,
+        title: `Certificate Issued: ${course.title}`,
+        message: `Certificate ${cert.certificateId} is ready to download.`,
+        category: "SUCCESS",
+        isRead: false,
+        createdAt: new Date().toISOString(),
+      });
+      saveDemoState(state);
+    }
+    return { certificate: cert } as T;
   }
   if (path === "/student/notifications") {
     return {

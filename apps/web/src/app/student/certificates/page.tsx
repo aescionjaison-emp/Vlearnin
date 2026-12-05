@@ -5,6 +5,7 @@ import Link from "@/components/SafeLink";
 import { Award, Download, ExternalLink, ShieldCheck } from "lucide-react";
 import { StudentShell, StudentStatusBadge } from "@/components/student/StudentShell";
 import { getApiUrl } from "@/lib/api";
+import { shouldUseDemoMode } from "@/lib/demo-store";
 import { studentFetch } from "@/lib/student-auth";
 
 export default function StudentCertificatesPage() {
@@ -17,6 +18,55 @@ export default function StudentCertificatesPage() {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
+
+  const handleDownloadDemoCertificate = (cert: any) => {
+    const win = window.open("", "_blank", "width=900,height=650");
+    if (!win) return;
+    const issued = new Date(cert.issueDate).toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+    win.document.write(`<!doctype html>
+<html>
+<head>
+<title>${cert.certificateId} - VLearnin Certificate</title>
+<style>
+  body { font-family: Georgia, serif; background: #FAF9F6; margin: 0; padding: 32px; color: #10264A; }
+  .frame { max-width: 780px; margin: 0 auto; background: #fff; border: 8px solid #10264A; padding: 48px; box-shadow: 0 12px 32px rgba(16,38,74,0.12); }
+  .inner { border: 2px solid #C49A59; padding: 36px; text-align: center; }
+  .eyebrow { font-family: sans-serif; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: #2463A6; font-weight: 700; }
+  h1 { font-size: 32px; margin: 12px 0 8px; }
+  .name { font-size: 28px; color: #10264A; border-bottom: 2px solid #C49A59; display: inline-block; padding: 6px 24px; margin: 16px 0; }
+  .prog { font-size: 20px; font-weight: 700; color: #2463A6; margin: 10px 0; }
+  .meta { font-family: sans-serif; font-size: 12px; color: #526477; margin-top: 28px; display: flex; justify-content: space-between; }
+  @media print { body { background: #fff; padding: 0; } .no-print { display: none; } }
+</style>
+</head>
+<body>
+  <div class="frame">
+    <div class="inner">
+      <div class="eyebrow">VLearnin Academy · Official Certification</div>
+      <h1>Certificate of Completion</h1>
+      <p>This is to certify that</p>
+      <div class="name">${cert.recipientName}</div>
+      <p>has successfully completed all lessons and passed the readiness assessment for</p>
+      <div class="prog">${cert.programmeTitle}</div>
+      <p>${cert.programmeDuration} · Grade: ${cert.grade || "Merit"}</p>
+      <div class="meta">
+        <span>Certificate ID: <strong>${cert.certificateId}</strong></span>
+        <span>Issued: <strong>${issued}</strong></span>
+        <span>${cert.issuingAuthority}</span>
+      </div>
+    </div>
+  </div>
+  <div class="no-print" style="text-align:center;margin-top:20px;">
+    <button onclick="window.print()" style="padding:10px 20px;background:#10264A;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:bold;">Print / Save as PDF</button>
+  </div>
+</body>
+</html>`);
+    win.document.close();
+  };
 
   return (
     <StudentShell
@@ -77,17 +127,28 @@ export default function StudentCertificatesPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3 pt-2">
-                    <a
-                      href={getApiUrl(`/student/certificates/${cert.certificateId}/pdf`)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-[#17324D] hover:bg-[#10264A] text-white text-xs font-semibold"
-                    >
-                      <Download className="w-3.5 h-3.5 text-[#C49A59]" />
-                      <span>Download PDF</span>
-                    </a>
+                    {shouldUseDemoMode() ? (
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadDemoCertificate(cert)}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-[#17324D] hover:bg-[#10264A] text-white text-xs font-semibold cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5 text-[#C49A59]" />
+                        <span>View / Save PDF</span>
+                      </button>
+                    ) : (
+                      <a
+                        href={getApiUrl(`/student/certificates/${cert.certificateId}/pdf`)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-[#17324D] hover:bg-[#10264A] text-white text-xs font-semibold"
+                      >
+                        <Download className="w-3.5 h-3.5 text-[#C49A59]" />
+                        <span>Download PDF</span>
+                      </a>
+                    )}
                     <Link
-                      href={`/verify-certificate/${cert.certificateId}`}
+                      href={`/verify-certificate/sample/`}
                       className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[10px] border border-[#D8E2EE] text-[#10264A] hover:bg-[#FAF9F6] text-xs font-semibold"
                     >
                       <span>Public Verify Page</span>

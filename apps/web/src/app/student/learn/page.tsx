@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "@/components/SafeLink";
 import Image from "next/image";
 import {
+  Award,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -33,6 +34,7 @@ function CoursePlayerContent() {
   const [assignmentNotes, setAssignmentNotes] = useState("");
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [quizResult, setQuizResult] = useState<any>(null);
+  const [generatingCert, setGeneratingCert] = useState(false);
   const [feedback, setFeedback] = useState("");
 
   useEffect(() => {
@@ -124,6 +126,34 @@ function CoursePlayerContent() {
       body: JSON.stringify({ answers: quizAnswers }),
     });
     setQuizResult(res);
+    await loadLearning(selectedCourseId);
+  };
+
+  const allLessonsDone =
+    (learning?.totalLessonCount || 0) > 0 &&
+    (learning?.completedLessonCount || 0) >= (learning?.totalLessonCount || 0);
+  const assessmentPassed = Boolean(
+    quizResult?.passed ||
+      (learning?.quizzes || []).some((q: any) =>
+        (q.attempts || []).some((a: any) => a.passed),
+      ),
+  );
+
+  const handleGenerateCertificate = async () => {
+    if (!learning?.enrollment?.courseId) return;
+    setGeneratingCert(true);
+    try {
+      const res = await studentFetch<{ certificate: any }>("/student/certificates/generate", {
+        method: "POST",
+        body: JSON.stringify({ courseId: learning.enrollment.courseId }),
+      });
+      setFeedback(`Certificate ${res.certificate?.certificateId || ""} generated successfully!`);
+      await loadLearning(selectedCourseId);
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : "Unable to generate certificate yet.");
+    } finally {
+      setGeneratingCert(false);
+    }
   };
 
   return (
@@ -261,6 +291,59 @@ function CoursePlayerContent() {
                         <span>Next</span>
                         <ChevronRight className="w-3.5 h-3.5" />
                       </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Course Completion & Certificate Generation Card */}
+                {learning && (
+                  <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-5 flex flex-wrap items-center justify-between gap-4">
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-bold uppercase tracking-wider text-[#2463A6] flex items-center gap-1.5">
+                        <Award className="w-4 h-4 text-[#C49A59]" />
+                        <span>Course Completion &amp; Official Certificate</span>
+                      </p>
+                      <div className="flex flex-wrap items-center gap-3 text-xs">
+                        <span className={allLessonsDone ? "text-[#15803D] font-semibold" : "text-[#526477]"}>
+                          {allLessonsDone ? "✓" : "○"} Lessons: {learning.completedLessonCount || 0}/{learning.totalLessonCount || 0}
+                        </span>
+                        <span className={assessmentPassed ? "text-[#15803D] font-semibold" : "text-[#526477]"}>
+                          {assessmentPassed ? "✓ Assessment Passed" : "○ Assessment Pending"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      {!assessmentPassed && (
+                        <button
+                          type="button"
+                          onClick={() => setTab("quizzes")}
+                          className="px-4 py-2 rounded-[10px] border border-[#2463A6] text-[#2463A6] text-xs font-semibold cursor-pointer"
+                        >
+                          Take Assessment →
+                        </button>
+                      )}
+                      {learning.certificate ? (
+                        <Link
+                          href="/student/certificates/"
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[10px] bg-[#ECFDF3] border border-[#BBF7D0] text-[#15803D] text-xs font-bold"
+                        >
+                          <Award className="w-4 h-4" />
+                          <span>View Certificate ({learning.certificate.certificateId})</span>
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={!allLessonsDone || !assessmentPassed || generatingCert}
+                          onClick={handleGenerateCertificate}
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[10px] bg-[#C49A59] hover:bg-[#b58b4b] text-[#10264A] text-xs font-bold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
+                        >
+                          <Award className="w-4 h-4" />
+                          <span>
+                            {generatingCert ? "Generating..." : "Generate My Certificate"}
+                          </span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}
