@@ -13,7 +13,10 @@ import {
   Video,
 } from "lucide-react";
 import { CreatorShell, CreatorStatusBadge } from "@/components/creator/CreatorShell";
+import { SmartVideo } from "@/components/SmartVideo";
 import { creatorFetch } from "@/lib/creator-auth";
+import { shouldUseDemoMode } from "@/lib/demo-store";
+import { saveVideoToIdb } from "@/lib/media-idb";
 import { COURSE_IMAGE_MAP } from "@/lib/api";
 
 const STEPS = [
@@ -122,6 +125,19 @@ function CreatorCoursesContent({
     if (!file) return;
     setUploading(true);
     try {
+      if (target === "video" && shouldUseDemoMode()) {
+        const idbUrl = await saveVideoToIdb(file);
+        const cleanTitle = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ").trim();
+        setLessonForm((prev) => ({
+          ...prev,
+          lessonType: "VIDEO",
+          title: prev.title.trim() ? prev.title : cleanTitle,
+          videoUrl: idbUrl,
+        }));
+        setFeedback(`Video "${file.name}" attached. Click "Add Lesson" to save it to the module.`);
+        return;
+      }
+
       const buf = await file.arrayBuffer();
       const bytes = new Uint8Array(buf);
       let bin = "";
@@ -147,8 +163,14 @@ function CreatorCoursesContent({
       if (target === "thumbnail") {
         await handleUpdateSelected({ imageUrl: res.asset.publicUrl });
       } else {
-        setLessonForm((prev) => ({ ...prev, videoUrl: res.asset.publicUrl }));
-        setFeedback(`Uploaded lesson video: ${file.name}`);
+        const cleanTitle = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ").trim();
+        setLessonForm((prev) => ({
+          ...prev,
+          lessonType: "VIDEO",
+          title: prev.title.trim() ? prev.title : cleanTitle,
+          videoUrl: res.asset.publicUrl,
+        }));
+        setFeedback(`Uploaded lesson video: ${file.name}. Click "Add Lesson" to save it to the module.`);
       }
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : "Upload failed");
@@ -461,6 +483,17 @@ function CreatorCoursesContent({
                     Add Lesson
                   </button>
                 </div>
+                {lessonForm.videoUrl && (
+                  <div className="pt-2 space-y-1.5">
+                    <p className="text-[11px] font-semibold text-[#15803D]">
+                      Video ready to attach — click &quot;Add Lesson&quot; to save it to the selected module:
+                    </p>
+                    <SmartVideo
+                      src={lessonForm.videoUrl}
+                      className="w-full max-w-md rounded-lg border border-[#E1E6EC] bg-black"
+                    />
+                  </div>
+                )}
               </form>
 
               <div className="space-y-3">
@@ -471,25 +504,33 @@ function CreatorCoursesContent({
                     </div>
                     <div className="divide-y divide-[#E1E6EC]">
                       {(m.lessons || []).map((l: any) => (
-                        <div key={l.id} className="px-4 py-3 flex items-center justify-between text-xs">
-                          <div className="flex items-center gap-2.5">
-                            {l.lessonType === "VIDEO" ? (
-                              <Video className="w-4 h-4 text-[#2463A6]" />
-                            ) : (
-                              <FileText className="w-4 h-4 text-[#C49A59]" />
-                            )}
-                            <div>
-                              <p className="font-semibold text-[#10264A]">{l.title}</p>
-                              <p className="text-[11px] text-[#526477]">{l.lessonType}</p>
+                        <div key={l.id} className="px-4 py-3 space-y-2 text-xs">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2.5">
+                              {l.lessonType === "VIDEO" ? (
+                                <Video className="w-4 h-4 text-[#2463A6]" />
+                              ) : (
+                                <FileText className="w-4 h-4 text-[#C49A59]" />
+                              )}
+                              <div>
+                                <p className="font-semibold text-[#10264A]">{l.title}</p>
+                                <p className="text-[11px] text-[#526477]">{l.lessonType}</p>
+                              </div>
                             </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteLesson(l.id)}
+                              className="p-1.5 text-[#B91C1C] hover:bg-[#FEF2F2] rounded-lg cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteLesson(l.id)}
-                            className="p-1.5 text-[#B91C1C] hover:bg-[#FEF2F2] rounded-lg cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {l.videoUrl && (
+                            <SmartVideo
+                              src={l.videoUrl}
+                              className="w-full max-w-md rounded-lg border border-[#E1E6EC] bg-black"
+                            />
+                          )}
                         </div>
                       ))}
                     </div>

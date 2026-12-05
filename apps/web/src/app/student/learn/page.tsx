@@ -15,7 +15,7 @@ import {
   Video,
 } from "lucide-react";
 import { StudentShell, StudentStatusBadge } from "@/components/student/StudentShell";
-import { getApiUrl } from "@/lib/api";
+import { SmartVideo } from "@/components/SmartVideo";
 import { studentFetch } from "@/lib/student-auth";
 
 function CoursePlayerContent() {
@@ -165,16 +165,10 @@ function CoursePlayerContent() {
                 {/* Video / Lesson Viewport */}
                 <div className="bg-[#10264A] rounded-[16px] overflow-hidden border border-[#17324D] shadow-sm">
                   {activeLesson?.videoUrl ? (
-                    <video
+                    <SmartVideo
                       key={activeLesson.id}
-                      controls
-                      poster={activeLesson.videoThumbnailUrl || "/images/course-ai-commerce.jpg"}
+                      src={activeLesson.videoUrl}
                       className="w-full aspect-video bg-black"
-                      src={
-                        activeLesson.videoUrl.startsWith("/api/")
-                          ? getApiUrl(activeLesson.videoUrl.replace(/^\/api/, ""))
-                          : activeLesson.videoUrl
-                      }
                     />
                   ) : (
                     <div className="relative aspect-video w-full flex flex-col items-center justify-center text-white p-8 text-center">

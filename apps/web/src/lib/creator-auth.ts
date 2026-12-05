@@ -236,6 +236,7 @@ function handleDemoCreatorRequest<T = any>(path: string, init: RequestInit = {})
 
   if (path === "/media/creator/upload" && method === "POST") {
     const url =
+      body.idbUrl ||
       body.dataUrl ||
       (body.category === "video"
         ? "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"

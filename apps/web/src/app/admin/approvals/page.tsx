@@ -4,8 +4,9 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { CheckCircle2, MessageSquareWarning, Send, Video, XCircle } from "lucide-react";
 import { AdminShell, AdminStatusBadge } from "@/components/admin/AdminShell";
+import { SmartVideo } from "@/components/SmartVideo";
 import { adminFetch } from "@/lib/admin-auth";
-import { COURSE_IMAGE_MAP, getApiUrl } from "@/lib/api";
+import { COURSE_IMAGE_MAP } from "@/lib/api";
 
 export default function AdminApprovalsPage() {
   const [submissions, setSubmissions] = useState<any[]>([]);
@@ -160,14 +161,9 @@ export default function AdminApprovalsPage() {
                         />
                       </div>
                       {selected.course?.promoVideoUrl && (
-                        <video
-                          controls
+                        <SmartVideo
+                          src={selected.course.promoVideoUrl}
                           className="w-full rounded-[10px] border border-[#E1E6EC] bg-black"
-                          src={
-                            selected.course.promoVideoUrl.startsWith("/api/")
-                              ? getApiUrl(selected.course.promoVideoUrl.replace(/^\/api/, ""))
-                              : selected.course.promoVideoUrl
-                          }
                         />
                       )}
                     </div>
@@ -247,15 +243,9 @@ export default function AdminApprovalsPage() {
                                     </div>
                                   )}
                                   {l.videoUrl ? (
-                                    <video
-                                      controls
-                                      poster={l.videoThumbnailUrl || selected.course?.imageUrl || "/images/course-ai-commerce.jpg"}
+                                    <SmartVideo
+                                      src={l.videoUrl}
                                       className="w-full max-w-lg rounded-lg border border-[#E1E6EC] bg-black"
-                                      src={
-                                        l.videoUrl.startsWith("/api/")
-                                          ? getApiUrl(l.videoUrl.replace(/^\/api/, ""))
-                                          : l.videoUrl
-                                      }
                                     />
                                   ) : (
                                     l.lessonType === "VIDEO" && (
