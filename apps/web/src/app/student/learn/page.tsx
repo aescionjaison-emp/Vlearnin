@@ -55,13 +55,17 @@ function CoursePlayerContent() {
     try {
       const data = await studentFetch(`/student/learning/${courseId}`);
       setLearning(data);
-      const firstMod = data.enrollment?.course?.modules?.[0];
+      const mods: any[] = data.enrollment?.course?.modules || [];
+      const firstMod = mods[0];
+      const lessonsInCourse = mods.flatMap((m) => m.lessons || []);
       if (firstMod) {
         setOpenModuleId(firstMod.id);
-        if (!activeLesson && firstMod.lessons?.[0]) {
-          setActiveLesson(firstMod.lessons[0]);
-        }
       }
+      setActiveLesson((prev: any) =>
+        prev && lessonsInCourse.some((l) => l.id === prev.id)
+          ? prev
+          : lessonsInCourse[0] || null,
+      );
     } catch {
       // ignore
     }

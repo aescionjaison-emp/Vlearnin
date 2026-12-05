@@ -647,32 +647,39 @@ export function handleDemoStudentRequest<T = any>(
       state.courses.find((c) => c.id === enr?.courseId) || state.courses[0];
     const modules = (course.modules || []).map((m: any) => ({
       ...m,
-      lessons: [
-        {
-          id: `${m.id}-l1`,
-          lessonNumber: 1,
-          title: `${m.title} — Concept Walkthrough`,
-          lessonType: "VIDEO",
-          description: m.summary,
-          durationSeconds: 720,
-          videoThumbnailUrl: "/images/course-ai-commerce.jpg",
-        },
-        {
-          id: `${m.id}-l2`,
-          lessonNumber: 2,
-          title: `${m.title} — Applied Lab Exercise`,
-          lessonType: "TEXT",
-          description: "Hands-on practical checklist & template.",
-          contentBody: `Complete the practical lab for ${m.title}.`,
-          durationSeconds: 480,
-        },
-      ],
+      lessons:
+        Array.isArray(m.lessons) && m.lessons.length > 0
+          ? m.lessons
+          : [
+              {
+                id: `${m.id}-l1`,
+                lessonNumber: 1,
+                title: `${m.title} — Concept Walkthrough`,
+                lessonType: "VIDEO",
+                description: m.summary || "Practical walkthrough session.",
+                videoUrl:
+                  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+                durationSeconds: 720,
+              },
+              {
+                id: `${m.id}-l2`,
+                lessonNumber: 2,
+                title: `${m.title} — Applied Lab Exercise`,
+                lessonType: "TEXT",
+                description: "Hands-on practical checklist & template.",
+                contentBody: `Complete the practical lab for ${m.title}.`,
+                durationSeconds: 480,
+              },
+            ],
     }));
     const progress = (state as any).demoProgress || [];
     const totalLessons = modules.reduce((s: number, m: any) => s + m.lessons.length, 0);
     const completedCount = progress.filter((p: any) => p.completed && p.courseId === course.id).length;
     return {
-      enrollment: enr || { id: "demo-enr", courseId: course.id, status: "ACTIVE" },
+      enrollment: {
+        ...(enr || { id: "demo-enr", courseId: course.id, status: "ACTIVE" }),
+        course: { ...course, modules },
+      },
       completionPercent: totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0,
       completedLessonCount: completedCount,
       totalLessonCount: totalLessons,

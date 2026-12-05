@@ -2,25 +2,57 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "@/components/SafeLink";
-import { Award, BookOpen, Calendar, CheckCircle2, UserCheck } from "lucide-react";
+import { Award, BookOpen, Calendar, CheckCircle2, PlayCircle, UserCheck } from "lucide-react";
 import { StudentShell, StudentStatusBadge } from "@/components/student/StudentShell";
-import { studentFetch } from "@/lib/student-auth";
+import { enrollInCourse, studentFetch } from "@/lib/student-auth";
+import { fetchCourses } from "@/lib/api";
+import { mergePublishedDemoCourses } from "@/lib/demo-store";
 
 export default function StudentCoursesPage() {
   const [enrollments, setEnrollments] = useState<any[]>([]);
+  const [catalogCourses, setCatalogCourses] = useState<any[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [enrollingSlug, setEnrollingSlug] = useState<string | null>(null);
+  const [enrollNotice, setEnrollNotice] = useState("");
+
+  const loadCoursesData = async () => {
+    try {
+      const [enrRes, pubCourses] = await Promise.all([
+        studentFetch<{ enrollments: any[] }>("/student/courses"),
+        fetchCourses().catch(() => []),
+      ]);
+      const list = enrRes.enrollments || [];
+      setEnrollments(list);
+      if (list.length > 0 && (!selectedId || !list.some((e) => e.id === selectedId))) {
+        setSelectedId(list[0].id);
+      }
+      setCatalogCourses(mergePublishedDemoCourses(pubCourses as any[]));
+    } catch {
+      // ignore
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    studentFetch<{ enrollments: any[] }>("/student/courses")
-      .then((res) => {
-        const list = res.enrollments || [];
-        setEnrollments(list);
-        if (list.length > 0) setSelectedId(list[0].id);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    loadCoursesData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const handleEnrollPublished = async (courseSlug: string) => {
+    setEnrollingSlug(courseSlug);
+    setEnrollNotice("");
+    try {
+      const res = await enrollInCourse({ courseSlug });
+      setEnrollNotice(res.message || "Enrolled successfully! Open the Course Player to watch lessons.");
+      await loadCoursesData();
+    } catch (err) {
+      setEnrollNotice(err instanceof Error ? err.message : "Could not enroll.");
+    } finally {
+      setEnrollingSlug(null);
+    }
+  };
 
   const selected = enrollments.find((e) => e.id === selectedId) || null;
 
@@ -96,7 +128,16 @@ export default function StudentCoursesPage() {
                         {selected.course?.title}
                       </h2>
                     </div>
-                    <StudentStatusBadge status={selected.status} />
+                    <div className="flex items-center gap-2.5">
+                      <StudentStatusBadge status={selected.status} />
+                      <Link
+                        href={`/student/learn/?course=${encodeURIComponent(selected.course?.slug || selected.courseId)}`}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#17324D] hover:bg-[#10264A] text-white text-xs font-semibold"
+                      >
+                        <PlayCircle className="w-3.5 h-3.5 text-[#C49A59]" />
+                        <span>Open Course Player</span>
+                      </Link>
+                    </div>
                   </div>
 
                   {/* Batch & Schedule Metadata */}
@@ -200,6 +241,49 @@ export default function StudentCoursesPage() {
               )}
             </div>
           )}
+          {enrollNotice && (
+            <div className="p-3.5 rounded-[12px] bg-[#ECFDF3] border border-[#BBF7D0] text-xs font-semibold text-[#15803D]">
+              {enrollNotice}
+            </div>
+          )}
+
+          {/* Published Programmes Available to Enroll */}
+          {(() => {
+            const enrolledSlugs = new Set(enrollments.map((e) => e.course?.slug).filter(Boolean));
+            const available = catalogCourses.filter((c) => !enrolledSlugs.has(c.slug));
+            if (available.length === 0) return null;
+            return (
+              <div className="space-y-3 pt-2">
+                <h3 className="text-sm font-nav font-bold uppercase tracking-wider text-[#526477]">
+                  Available Published Programmes ({available.length})
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {available.map((c) => (
+                    <div
+                      key={c.slug}
+                      className="bg-white border border-[#E1E6EC] rounded-[16px] p-5 flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-1.5">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#2463A6]">
+                          {c.categoryName || "VLearnin Certification"}
+                        </p>
+                        <h4 className="font-bold text-sm text-[#10264A]">{c.title}</h4>
+                        <p className="text-xs text-[#526477] line-clamp-2">{c.summary}</p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={enrollingSlug === c.slug}
+                        onClick={() => handleEnrollPublished(c.slug)}
+                        className="w-full py-2.5 rounded-[10px] bg-[#17324D] hover:bg-[#10264A] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                      >
+                        {enrollingSlug === c.slug ? "Enrolling..." : "Enroll & Unlock Videos"}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
     </StudentShell>
