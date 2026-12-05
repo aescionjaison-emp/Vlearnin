@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const isFirebaseExport = process.env.FIREBASE_EXPORT === "true";
 
 const nextConfig: NextConfig = {
-  ...(isFirebaseExport ? { output: "export" } : {}),
+  ...(isFirebaseExport ? { output: "export", trailingSlash: true } : {}),
   images: {
     formats: ["image/avif", "image/webp"],
     unoptimized: isFirebaseExport,
