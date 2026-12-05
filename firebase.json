@@ -21,6 +21,10 @@
           {
             "key": "Cache-Control",
             "value": "no-cache, no-store, must-revalidate"
+          },
+          {
+            "key": "Vary",
+            "value": "RSC, Next-Router-State-Tree, Next-Router-Prefetch"
           }
         ]
       },
@@ -30,6 +34,10 @@
           {
             "key": "Cache-Control",
             "value": "no-cache, no-store, must-revalidate"
+          },
+          {
+            "key": "Vary",
+            "value": "RSC, Next-Router-State-Tree, Next-Router-Prefetch"
           }
         ]
       },

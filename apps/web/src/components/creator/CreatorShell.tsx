@@ -97,9 +97,9 @@ export function CreatorShell({
     <div className="min-h-screen bg-[#F7F8FA] text-[#10264A] flex flex-col lg:flex-row">
       <aside className="hidden lg:flex lg:w-64 lg:flex-col bg-white border-r border-[#E1E6EC] shrink-0">
         <div className="p-6 border-b border-[#E1E6EC]">
-          <Link href="/" className="inline-block">
+          <a href="/" className="inline-block">
             <VlearninLogo variant="dark" compact showTagline={false} />
-          </Link>
+          </a>
           <p className="mt-2 text-[11px] font-nav font-bold uppercase tracking-wider text-[#2463A6]">
             Creator Studio
           </p>
@@ -110,9 +110,9 @@ export function CreatorShell({
             const Icon = item.icon;
             const active = pathname === item.href || pathname?.startsWith(`${item.href}/`);
             return (
-              <Link
+              <a
                 key={item.href}
-                href={item.href}
+                href={`${item.href.replace(/\/$/, "")}/`}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-[12px] text-sm font-medium transition-colors ${
                   active
                     ? "bg-[#F1F6FB] text-[#2463A6] font-semibold border border-[#D8E2EE]"
@@ -121,18 +121,19 @@ export function CreatorShell({
               >
                 <Icon className="w-4 h-4 shrink-0" />
                 <span>{item.label}</span>
-              </Link>
+              </a>
             );
           })}
           <div className="pt-4 mt-4 border-t border-[#E1E6EC]">
-            <Link
-              href="/courses"
+            <a
+              href="/courses/"
               target="_blank"
+              rel="noreferrer"
               className="flex items-center gap-3 px-3.5 py-2.5 rounded-[12px] text-xs font-semibold text-[#526477] hover:bg-[#FAF9F6]"
             >
               <BookOpen className="w-4 h-4 text-[#C49A59]" />
               <span>Public Catalogue</span>
-            </Link>
+            </a>
           </div>
         </nav>
 
@@ -170,13 +171,13 @@ export function CreatorShell({
           </div>
 
           <div className="flex items-center gap-3">
-            <Link
-              href="/creator/submissions"
+            <a
+              href="/creator/submissions/"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFFBEB] border border-[#FDE68A] text-[11px] font-semibold text-[#B45309]"
             >
               <MessageSquareWarning className="w-3.5 h-3.5" />
               <span>{data.stats?.changesRequested || 0} Feedback</span>
-            </Link>
+            </a>
             <span className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F1F6FB] border border-[#D8E2EE] text-xs font-semibold text-[#10264A]">
               {creator.fullName}
             </span>
@@ -188,15 +189,15 @@ export function CreatorShell({
             {CREATOR_NAV.map((item) => {
               const Icon = item.icon;
               return (
-                <Link
+                <a
                   key={item.href}
-                  href={item.href}
+                  href={`${item.href.replace(/\/$/, "")}/`}
                   onClick={() => setMobileOpen(false)}
                   className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-[#10264A]"
                 >
                   <Icon className="w-4 h-4 text-[#2463A6]" />
                   <span>{item.label}</span>
-                </Link>
+                </a>
               );
             })}
             <button
