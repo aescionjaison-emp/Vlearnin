@@ -235,7 +235,11 @@ function handleDemoCreatorRequest<T = any>(path: string, init: RequestInit = {})
   }
 
   if (path === "/media/creator/upload" && method === "POST") {
-    const url = body.dataUrl || "/images/course-ai-commerce.jpg";
+    const url =
+      body.dataUrl ||
+      (body.category === "video"
+        ? "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
+        : "/images/course-ai-commerce.jpg");
     return { asset: { publicUrl: url } } as T;
   }
 

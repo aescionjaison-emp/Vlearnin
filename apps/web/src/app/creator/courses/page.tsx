@@ -124,8 +124,8 @@ function CreatorCoursesContent({
       for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
       const base64 = btoa(bin);
       const dataUrl =
-        target === "thumbnail" && file.size < 1.5 * 1024 * 1024
-          ? `data:${file.type || "image/jpeg"};base64,${base64}`
+        file.size < 2.5 * 1024 * 1024
+          ? `data:${file.type || (target === "video" ? "video/mp4" : "image/jpeg")};base64,${base64}`
           : undefined;
       const res = await creatorFetch<{ asset: { publicUrl: string } }>(
         "/media/creator/upload",

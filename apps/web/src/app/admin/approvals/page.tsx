@@ -132,10 +132,73 @@ export default function AdminApprovalsPage() {
                     <div>
                       <h2 className="text-xl font-bold text-[#10264A]">{selected.course?.title}</h2>
                       <p className="text-xs text-[#526477]">
-                        Submitted by {selected.creator?.fullName} ({selected.creator?.email})
+                        Submitted by {selected.creator?.fullName} ({selected.creator?.email}) ·{" "}
+                        {selected.course?.durationHours || 30} Hours ·{" "}
+                        {selected.course?.modules?.length || 0} Modules
                       </p>
                     </div>
                     <AdminStatusBadge status={selected.status} />
+                  </div>
+
+                  {/* Full Course Details & Media Preview */}
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-5 p-4 rounded-[14px] bg-[#FAF9F6] border border-[#E1E6EC]">
+                    <div className="md:col-span-5 space-y-2">
+                      <div className="relative aspect-[16/9] rounded-[12px] overflow-hidden border border-[#E1E6EC] bg-white">
+                        <Image
+                          src={
+                            selected.course?.imageUrl ||
+                            COURSE_IMAGE_MAP[selected.course?.slug] ||
+                            "/images/course-ai-commerce.jpg"
+                          }
+                          alt={selected.course?.title || "Course Thumbnail"}
+                          fill
+                          className="object-cover"
+                        />
+                      </div>
+                      {selected.course?.promoVideoUrl && (
+                        <video
+                          controls
+                          className="w-full rounded-[10px] border border-[#E1E6EC] bg-black"
+                          src={
+                            selected.course.promoVideoUrl.startsWith("/api/")
+                              ? getApiUrl(selected.course.promoVideoUrl.replace(/^\/api/, ""))
+                              : selected.course.promoVideoUrl
+                          }
+                        />
+                      )}
+                    </div>
+                    <div className="md:col-span-7 space-y-2.5 text-xs">
+                      <div>
+                        <p className="font-bold uppercase tracking-wider text-[10px] text-[#2463A6]">
+                          Short Summary
+                        </p>
+                        <p className="text-[#10264A] mt-0.5">
+                          {selected.course?.summary || "No summary provided."}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="font-bold uppercase tracking-wider text-[10px] text-[#2463A6]">
+                          Full Course Overview
+                        </p>
+                        <p className="text-[#526477] mt-0.5 leading-relaxed">
+                          {selected.course?.overview || "No detailed overview provided."}
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 pt-1">
+                        <div className="p-2.5 rounded-lg bg-white border border-[#E1E6EC]">
+                          <p className="text-[10px] text-[#718096] uppercase font-bold">Target Audience</p>
+                          <p className="text-[#10264A] font-semibold mt-0.5">
+                            {selected.course?.idealFor || "Undergraduate & PG Students"}
+                          </p>
+                        </div>
+                        <div className="p-2.5 rounded-lg bg-white border border-[#E1E6EC]">
+                          <p className="text-[10px] text-[#718096] uppercase font-bold">Duration</p>
+                          <p className="text-[#10264A] font-semibold mt-0.5">
+                            {selected.course?.durationLabel || `${selected.course?.durationHours || 30} Hours`}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   {/* Modules & Lessons Preview */}
@@ -143,34 +206,67 @@ export default function AdminApprovalsPage() {
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#526477]">
                       Curriculum &amp; Video Inspection
                     </h3>
-                    {(selected.course?.modules || []).map((m: any) => (
-                      <div key={m.id} className="border border-[#E1E6EC] rounded-[12px] overflow-hidden">
-                        <div className="px-4 py-2.5 bg-[#FAF9F6] border-b border-[#E1E6EC] text-xs font-bold text-[#10264A]">
-                          Module {m.moduleNumber}: {m.title}
+                    {(selected.course?.modules || []).length === 0 ? (
+                      <p className="text-xs text-[#526477] p-4 rounded-[12px] bg-[#FAF9F6] border border-[#E1E6EC]">
+                        No modules added to this course yet.
+                      </p>
+                    ) : (
+                      (selected.course?.modules || []).map((m: any) => (
+                        <div key={m.id} className="border border-[#E1E6EC] rounded-[12px] overflow-hidden">
+                          <div className="px-4 py-2.5 bg-[#FAF9F6] border-b border-[#E1E6EC] flex items-center justify-between text-xs font-bold text-[#10264A]">
+                            <span>Module {m.moduleNumber}: {m.title}</span>
+                            <span className="text-[#526477] font-normal">
+                              {(m.lessons || []).length} lessons · {m.durationHours}h
+                            </span>
+                          </div>
+                          <div className="divide-y divide-[#E1E6EC]">
+                            {(m.lessons || []).length === 0 ? (
+                              <p className="p-3.5 text-xs text-[#718096]">No lessons in this module yet.</p>
+                            ) : (
+                              (m.lessons || []).map((l: any) => (
+                                <div key={l.id} className="p-4 space-y-2 text-xs">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2 font-semibold text-[#10264A]">
+                                      <Video className="w-3.5 h-3.5 text-[#2463A6]" />
+                                      <span>{l.title}</span>
+                                    </div>
+                                    <span className="px-2 py-0.5 rounded bg-[#F1F6FB] text-[#2463A6] text-[10px] font-bold">
+                                      {l.lessonType || "VIDEO"}
+                                    </span>
+                                  </div>
+                                  {l.description && (
+                                    <p className="text-[#526477]">{l.description}</p>
+                                  )}
+                                  {l.contentBody && (
+                                    <div className="p-2.5 rounded-lg bg-[#FAF9F6] border border-[#E1E6EC] text-[#10264A]">
+                                      {l.contentBody}
+                                    </div>
+                                  )}
+                                  {l.videoUrl ? (
+                                    <video
+                                      controls
+                                      poster={l.videoThumbnailUrl || selected.course?.imageUrl || "/images/course-ai-commerce.jpg"}
+                                      className="w-full max-w-lg rounded-lg border border-[#E1E6EC] bg-black"
+                                      src={
+                                        l.videoUrl.startsWith("/api/")
+                                          ? getApiUrl(l.videoUrl.replace(/^\/api/, ""))
+                                          : l.videoUrl
+                                      }
+                                    />
+                                  ) : (
+                                    l.lessonType === "VIDEO" && (
+                                      <p className="text-[11px] text-[#B45309] bg-[#FFFBEB] border border-[#FDE68A] px-3 py-1.5 rounded-lg inline-block">
+                                        No video file or URL attached to this lesson.
+                                      </p>
+                                    )
+                                  )}
+                                </div>
+                              ))
+                            )}
+                          </div>
                         </div>
-                        <div className="divide-y divide-[#E1E6EC]">
-                          {(m.lessons || []).map((l: any) => (
-                            <div key={l.id} className="p-3.5 space-y-2 text-xs">
-                              <div className="flex items-center gap-2 font-semibold text-[#10264A]">
-                                <Video className="w-3.5 h-3.5 text-[#2463A6]" />
-                                <span>{l.title}</span>
-                              </div>
-                              {l.videoUrl && (
-                                <video
-                                  controls
-                                  className="w-full max-w-md rounded-lg border border-[#E1E6EC]"
-                                  src={
-                                    l.videoUrl.startsWith("/api/")
-                                      ? getApiUrl(l.videoUrl.replace(/^\/api/, ""))
-                                      : l.videoUrl
-                                  }
-                                />
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
+                      ))
+                    )}
                   </div>
 
                   {/* Decision Actions */}
