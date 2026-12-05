@@ -32,7 +32,12 @@ export function GlobalFooter({ forceShow = false }: { forceShow?: boolean }) {
   const { openDemoModal } = useLeadModal();
   const { content } = useSiteContent();
 
-  if (!forceShow && (pathname?.startsWith("/admin") || pathname?.startsWith("/student"))) {
+  if (
+    !forceShow &&
+    (pathname?.startsWith("/admin") ||
+      pathname?.startsWith("/student") ||
+      pathname?.startsWith("/creator"))
+  ) {
     return null;
   }
 

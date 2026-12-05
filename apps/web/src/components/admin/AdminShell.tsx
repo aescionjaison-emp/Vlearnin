@@ -7,6 +7,8 @@ import {
   Award,
   Bell,
   BookOpen,
+  CheckSquare,
+  Code2,
   DatabaseBackup,
   ExternalLink,
   LayoutDashboard,
@@ -17,6 +19,7 @@ import {
   UserCheck,
   UserCog,
   Users,
+  Video,
   X,
 } from "lucide-react";
 import { VlearninLogo } from "@/components/VlearninLogo";
@@ -50,11 +53,14 @@ export function AdminStatusBadge({ status }: { status: string }) {
 }
 
 const ADMIN_NAV = [
-  { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard, perm: "DASHBOARD_VIEW" },
+  { href: "/admin/dashboard", label: "Overview", icon: LayoutDashboard, perm: "DASHBOARD_VIEW" },
   { href: "/admin/students", label: "Students", icon: Users, perm: "STUDENTS_READ" },
+  { href: "/admin/creators", label: "Creators", icon: Video, perm: "COURSES_READ" },
   { href: "/admin/courses", label: "Courses & Batches", icon: BookOpen, perm: "COURSES_READ" },
+  { href: "/admin/approvals", label: "Course Approvals", icon: CheckSquare, perm: "COURSES_READ" },
   { href: "/admin/mentors", label: "Mentors", icon: UserCheck, perm: "MENTORS_READ" },
-  { href: "/admin/visual-editor", label: "Visual Editor", icon: Paintbrush, perm: "CONTENT_READ" },
+  { href: "/admin/visual-editor", label: "Visual Website Editor", icon: Paintbrush, perm: "CONTENT_READ" },
+  { href: "/admin/manual-editor", label: "Manual Website Editor", icon: Code2, perm: "CONTENT_READ" },
   { href: "/admin/certificates", label: "Certificates", icon: Award, perm: "CERTIFICATES_READ" },
   { href: "/admin/backup", label: "Backup & Excel", icon: DatabaseBackup, perm: "BACKUP_EXPORT" },
   { href: "/admin/access-management", label: "Access & Roles", icon: Shield, perm: "ACCESS_MANAGE" },

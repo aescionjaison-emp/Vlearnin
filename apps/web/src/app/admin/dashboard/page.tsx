@@ -2,14 +2,17 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Award,
   BookOpen,
+  CheckCircle2,
   GraduationCap,
   Inbox,
   TrendingUp,
   UserCheck,
   Users,
+  Video,
 } from "lucide-react";
 import { AdminShell, AdminStatusBadge } from "@/components/admin/AdminShell";
 import { adminFetch } from "@/lib/admin-auth";
@@ -30,15 +33,100 @@ export default function AdminDashboardPage() {
     data?.coursePopularity || [];
   const maxEnrollments = Math.max(1, ...popularity.map((p) => p.enrollments));
 
+  const QUICK_STUDIOS = [
+    {
+      title: "Website Studio",
+      desc: "Edit the live VLearnin website visually across desktop, tablet & mobile.",
+      href: "/admin/visual-editor",
+      cta: "Edit Website",
+      image: "/images/hero-1.jpg",
+    },
+    {
+      title: "Course Management",
+      desc: `${m.publishedCourses ?? 0} published courses · ${m.totalBatches ?? 0} active batches.`,
+      href: "/admin/courses",
+      cta: "Manage Courses",
+      image: "/images/course-ai-commerce.jpg",
+    },
+    {
+      title: "Student Management",
+      desc: `${m.totalStudents ?? 0} registered students · ${m.activeEnrollments ?? 0} enrollments.`,
+      href: "/admin/students",
+      cta: "Manage Students",
+      image: "/images/hero-2.jpg",
+    },
+    {
+      title: "Creator Studio",
+      desc: "Review creator applications, permissions & instructor profiles.",
+      href: "/admin/creators",
+      cta: "Manage Creators",
+      image: "/images/domain-analytics.jpg",
+    },
+    {
+      title: "Approval Center",
+      desc: "Review submitted courses, watch lesson videos & publish.",
+      href: "/admin/approvals",
+      cta: "Review Courses",
+      image: "/images/hero-3.jpg",
+    },
+    {
+      title: "Certificate Center",
+      desc: `${m.activeCertificates ?? 0} issued credentials · Visual Designer & bulk ZIP.`,
+      href: "/admin/certificates",
+      cta: "Manage Certificates",
+      image: "/images/course-investment-banking.jpg",
+    },
+  ];
+
   return (
     <AdminShell
-      title="Administrator Dashboard"
-      subtitle="Live operational metrics, course enrollment analytics, and system audit activity."
+      title="Admin Studio Overview"
+      subtitle="Manage your educational platform, live website, creators, and students from one workspace."
     >
       {() => (
-        <div className="space-y-6">
-          {/* KPI Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="space-y-8">
+          {/* Visual Welcome Banner */}
+          <div className="relative rounded-[18px] overflow-hidden bg-[#10264A] text-white border border-[#17324D]">
+            <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
+              <div className="lg:col-span-7 p-6 sm:p-8 space-y-3">
+                <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 border border-[#C49A59]/50 text-[#C49A59] text-[11px] font-nav font-bold uppercase tracking-wider">
+                  VLearnin Institutional Control
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-bold">
+                  Welcome to VLearnin Admin Studio
+                </h2>
+                <p className="text-sm text-white/80 max-w-xl">
+                  Manage your educational platform, live website pages, creator submissions, student cohorts, and verified credentials from one workspace.
+                </p>
+                <div className="pt-2 flex flex-wrap gap-3">
+                  <Link
+                    href="/admin/visual-editor"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] bg-[#C49A59] hover:bg-[#b58b4b] text-[#10264A] text-xs font-bold uppercase tracking-wider"
+                  >
+                    Open Live Visual Editor
+                  </Link>
+                  <Link
+                    href="/admin/approvals"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] bg-white/10 hover:bg-white/20 text-white text-xs font-semibold uppercase tracking-wider border border-white/20"
+                  >
+                    Course Approvals
+                  </Link>
+                </div>
+              </div>
+              <div className="hidden lg:block lg:col-span-5 relative h-56">
+                <Image
+                  src="/images/hero-2.jpg"
+                  alt="VLearnin Bengaluru Academy"
+                  fill
+                  className="object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#10264A] via-[#10264A]/40 to-transparent" />
+              </div>
+            </div>
+          </div>
+
+          {/* Real KPI Row */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-5">
               <div className="flex items-center justify-between text-xs font-semibold text-[#526477]">
                 <span>Total Students</span>
@@ -80,38 +168,67 @@ export default function AdminDashboardPage() {
 
             <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-5">
               <div className="flex items-center justify-between text-xs font-semibold text-[#526477]">
-                <span>Issued Certificates</span>
+                <span>Certificates Issued</span>
                 <Award className="w-4 h-4 text-[#15803D]" />
               </div>
               <p className="text-2xl font-bold text-[#10264A] mt-2">
                 {loading ? "—" : m.activeCertificates ?? 0}
               </p>
               <p className="text-[11px] text-[#B45309] mt-1 font-medium">
-                {m.pendingEnquiries ?? 0} new enquiries
+                {m.pendingEnquiries ?? 0} pending enquiries
               </p>
             </div>
           </div>
 
-          {/* Charts + Quick Actions */}
+          {/* Image-Supported Quick Action Studios */}
+          <div className="space-y-3">
+            <h3 className="text-sm font-nav font-bold uppercase tracking-wider text-[#526477]">
+              Platform Workspaces
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {QUICK_STUDIOS.map((card) => (
+                <div
+                  key={card.title}
+                  className="bg-white border border-[#E1E6EC] rounded-[16px] overflow-hidden flex flex-col justify-between hover:border-[#2463A6]/60 transition-colors"
+                >
+                  <div>
+                    <div className="relative aspect-[16/9] bg-[#F1F6FB]">
+                      <Image src={card.image} alt={card.title} fill className="object-cover" />
+                    </div>
+                    <div className="p-5 space-y-1.5">
+                      <h4 className="font-bold text-base text-[#10264A]">{card.title}</h4>
+                      <p className="text-xs text-[#526477]">{card.desc}</p>
+                    </div>
+                  </div>
+                  <div className="px-5 pb-5">
+                    <Link
+                      href={card.href}
+                      className="w-full py-2.5 rounded-[10px] bg-[#F1F6FB] hover:bg-[#17324D] text-[#10264A] hover:text-white text-xs font-semibold flex items-center justify-center transition-colors"
+                    >
+                      {card.cta} →
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Real Distribution Chart + Recent Audit */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-7 bg-white border border-[#E1E6EC] rounded-[16px] p-6 space-y-4">
               <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-bold text-[#10264A] flex items-center gap-2">
-                    <TrendingUp className="w-4 h-4 text-[#2463A6]" />
-                    <span>Course Enrollment Distribution</span>
-                  </h2>
-                  <p className="text-xs text-[#526477]">Live count of enrollments per published programme</p>
-                </div>
+                <h2 className="text-base font-bold text-[#10264A] flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-[#2463A6]" />
+                  <span>Course Enrollment Distribution</span>
+                </h2>
                 <Link href="/admin/courses" className="text-xs font-semibold text-[#2463A6] hover:underline">
-                  Manage Courses →
+                  View Courses →
                 </Link>
               </div>
-
               {popularity.length === 0 ? (
-                <p className="text-sm text-[#526477] py-6">No course enrollment data yet.</p>
+                <p className="text-sm text-[#526477] py-6">No enrollment data recorded yet.</p>
               ) : (
-                <div className="space-y-3 pt-2">
+                <div className="space-y-3 pt-1">
                   {popularity.map((item) => {
                     const pct = Math.round((item.enrollments / maxEnrollments) * 100);
                     return (
@@ -120,13 +237,13 @@ export default function AdminDashboardPage() {
                           <span className="font-semibold text-[#10264A] truncate pr-4">
                             {item.title}
                           </span>
-                          <span className="font-mono font-bold text-[#2463A6] shrink-0">
+                          <span className="font-mono font-bold text-[#2463A6]">
                             {item.enrollments}
                           </span>
                         </div>
                         <div className="w-full h-2.5 bg-[#F1F6FB] rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-[#2463A6] rounded-full transition-all"
+                            className="h-full bg-[#2463A6] rounded-full"
                             style={{ width: `${Math.max(4, pct)}%` }}
                           />
                         </div>
@@ -137,73 +254,23 @@ export default function AdminDashboardPage() {
               )}
             </div>
 
-            <div className="lg:col-span-5 bg-white border border-[#E1E6EC] rounded-[16px] p-6 space-y-4">
-              <h2 className="text-base font-bold text-[#10264A]">Quick Management Actions</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Link
-                  href="/admin/students"
-                  className="p-4 rounded-[12px] bg-[#FAF9F6] border border-[#E1E6EC] hover:border-[#2463A6] transition-colors"
-                >
-                  <Users className="w-5 h-5 text-[#2463A6]" />
-                  <p className="text-sm font-bold text-[#10264A] mt-2">Students</p>
-                  <p className="text-[11px] text-[#526477]">Enrollments &amp; accounts</p>
-                </Link>
-                <Link
-                  href="/admin/certificates"
-                  className="p-4 rounded-[12px] bg-[#FAF9F6] border border-[#E1E6EC] hover:border-[#2463A6] transition-colors"
-                >
-                  <Award className="w-5 h-5 text-[#C49A59]" />
-                  <p className="text-sm font-bold text-[#10264A] mt-2">Certificates</p>
-                  <p className="text-[11px] text-[#526477]">Designer &amp; bulk ZIP</p>
-                </Link>
-                <Link
-                  href="/admin/visual-editor"
-                  className="p-4 rounded-[12px] bg-[#FAF9F6] border border-[#E1E6EC] hover:border-[#2463A6] transition-colors"
-                >
-                  <UserCheck className="w-5 h-5 text-[#15803D]" />
-                  <p className="text-sm font-bold text-[#10264A] mt-2">Visual Editor</p>
-                  <p className="text-[11px] text-[#526477]">Live site drafts &amp; publish</p>
-                </Link>
-                <Link
-                  href="/admin/backup"
-                  className="p-4 rounded-[12px] bg-[#FAF9F6] border border-[#E1E6EC] hover:border-[#2463A6] transition-colors"
-                >
-                  <Inbox className="w-5 h-5 text-[#1D4ED8]" />
-                  <p className="text-sm font-bold text-[#10264A] mt-2">Excel &amp; Backup</p>
-                  <p className="text-[11px] text-[#526477]">Export, import &amp; restore</p>
-                </Link>
+            <div className="lg:col-span-5 bg-white border border-[#E1E6EC] rounded-[16px] overflow-hidden">
+              <div className="px-6 py-4 border-b border-[#E1E6EC]">
+                <h2 className="text-base font-bold text-[#10264A]">Recent Audit Activity</h2>
               </div>
-            </div>
-          </div>
-
-          {/* Recent Activity Feed */}
-          <div className="bg-white border border-[#E1E6EC] rounded-[16px] overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E1E6EC] flex items-center justify-between">
-              <h2 className="text-base font-bold text-[#10264A]">Recent Audit Activity</h2>
-              <span className="text-xs text-[#526477]">Real-time database log</span>
-            </div>
-            <div className="divide-y divide-[#E1E6EC]">
-              {(data?.recentActivity || []).length === 0 ? (
-                <p className="p-6 text-sm text-[#526477]">No audit entries recorded yet.</p>
-              ) : (
-                data.recentActivity.map((log: any) => (
-                  <div
-                    key={log.id}
-                    className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
-                  >
-                    <div className="flex items-center gap-3 flex-wrap">
-                      <AdminStatusBadge status={log.result || "SUCCESS"} />
+              <div className="divide-y divide-[#E1E6EC] max-h-80 overflow-y-auto">
+                {(data?.recentActivity || []).map((log: any) => (
+                  <div key={log.id} className="px-5 py-3 text-xs space-y-1">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="font-mono font-bold text-[#10264A]">{log.action}</span>
-                      <span className="text-[#526477]">
-                        {log.entityType} {log.actorEmail ? `by ${log.actorEmail}` : ""}
-                      </span>
+                      <AdminStatusBadge status={log.result || "SUCCESS"} />
                     </div>
-                    <span className="text-[#718096]">
-                      {new Date(log.createdAt).toLocaleString("en-IN")}
-                    </span>
+                    <p className="text-[#526477]">
+                      {log.entityType} {log.actorEmail ? `by ${log.actorEmail}` : ""}
+                    </p>
                   </div>
-                ))
-              )}
+                ))}
+              </div>
             </div>
           </div>
         </div>

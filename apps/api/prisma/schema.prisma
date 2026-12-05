@@ -10,6 +10,7 @@ datasource db {
 enum Role {
   SUPER_ADMIN
   ADMIN
+  CREATOR
   COURSE_MANAGER
   STUDENT_MANAGER
   CONTENT_EDITOR
@@ -18,6 +19,16 @@ enum Role {
   ACADEMIC_COORDINATOR
   EDITOR
   STUDENT
+}
+
+enum CourseApprovalStatus {
+  DRAFT
+  SUBMITTED_FOR_REVIEW
+  UNDER_REVIEW
+  APPROVED
+  CHANGES_REQUESTED
+  REJECTED
+  PUBLISHED
 }
 
 enum PublishStatus {
@@ -259,11 +270,14 @@ model Course {
   certificateEligible    Boolean       @default(true)
   seoTitle               String?
   seoDescription         String?
-  status                 PublishStatus @default(PUBLISHED)
-  isFeatured             Boolean       @default(true)
-  displayOrder           Int           @default(0)
-  createdAt              DateTime      @default(now())
-  updatedAt              DateTime      @updatedAt
+  status                 PublishStatus        @default(PUBLISHED)
+  approvalStatus         CourseApprovalStatus @default(PUBLISHED)
+  creatorId              String?
+  creator                Creator?             @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  isFeatured             Boolean              @default(true)
+  displayOrder           Int                  @default(0)
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
   deletedAt              DateTime?
 
   modules                CourseModule[]
@@ -274,6 +288,11 @@ model Course {
   mentorAssignments      MentorAssignment[]
   enrollments            Enrollment[]
   certificates           Certificate[]
+  submissions            CourseSubmission[]
+  reviewFeedback         CourseReviewFeedback[]
+  assignments            Assignment[]
+  quizzes                Quiz[]
+  lessonProgress         LessonProgress[]
 
   @@index([slug])
   @@index([categoryId])
@@ -293,6 +312,8 @@ model CourseModule {
   assignments   String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+
+  lessons       CourseLesson[]
 
   @@unique([courseId, moduleNumber])
   @@index([courseId])
@@ -835,4 +856,206 @@ model ConsentRecord {
 
   @@index([createdAt])
   @@map("consent_records")
+}
+
+
+model Creator {
+  id              String        @id @default(uuid())
+  creatorCode     String        @unique
+  fullName        String
+  email           String        @unique
+  phone           String?
+  designation     String
+  qualification   String?
+  experienceYears String?
+  expertise       String
+  bio             String?
+  photoUrl        String?
+  portfolioUrl    String?
+  passwordHash    String?
+  googleUid       String?       @unique
+  accountStatus   AccountStatus @default(PENDING_VERIFICATION)
+  approvalStatus  String        @default("APPLICATION_PENDING")
+  permissions     Json          @default("[]")
+  invitedById     String?
+  lastLoginAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+
+  sessions        CreatorSession[]
+  courses         Course[]
+  submissions     CourseSubmission[]
+
+  @@index([email])
+  @@map("creators")
+}
+
+model CreatorSession {
+  id        String    @id @default(uuid())
+  creatorId String
+  creator   Creator   @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  csrfToken String
+  ipAddress String?
+  userAgent String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([creatorId])
+  @@index([expiresAt])
+  @@map("creator_sessions")
+}
+
+model CourseLesson {
+  id                String   @id @default(uuid())
+  moduleId          String
+  module            CourseModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  lessonNumber      Int
+  title             String
+  lessonType        String   @default("VIDEO") // VIDEO | TEXT | PDF | ASSIGNMENT | QUIZ | EXTERNAL
+  description       String?
+  contentBody       String?
+  videoUrl          String?
+  videoThumbnailUrl String?
+  durationSeconds   Int      @default(0)
+  resourceUrl       String?
+  captionUrl        String?
+  isFreePreview     Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  progress          LessonProgress[]
+
+  @@unique([moduleId, lessonNumber])
+  @@index([moduleId])
+  @@map("course_lessons")
+}
+
+model CourseSubmission {
+  id            String               @id @default(uuid())
+  courseId      String
+  course        Course               @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  creatorId     String
+  creator       Creator              @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  versionNumber Int                  @default(1)
+  status        CourseApprovalStatus @default(SUBMITTED_FOR_REVIEW)
+  snapshotJson  Json
+  submittedAt   DateTime             @default(now())
+  reviewedById  String?
+  reviewedAt    DateTime?
+  adminSummary  String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  feedbackItems CourseReviewFeedback[]
+
+  @@index([courseId, status])
+  @@index([creatorId])
+  @@map("course_submissions")
+}
+
+model CourseReviewFeedback {
+  id           String           @id @default(uuid())
+  submissionId String
+  submission   CourseSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  courseId     String
+  course       Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  targetType   String           @default("COURSE") // COURSE | MODULE | LESSON | VIDEO | ARTWORK | RESOURCE
+  targetId     String?
+  severity     String           @default("CHANGES_REQUESTED") // APPROVED | INFO | CHANGES_REQUESTED | REJECTED
+  comment      String
+  creatorReply String?
+  isResolved   Boolean          @default(false)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@index([submissionId])
+  @@index([courseId])
+  @@map("course_review_feedback")
+}
+
+model LessonProgress {
+  id                  String   @id @default(uuid())
+  studentId           String
+  courseId            String
+  course              Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessonId            String
+  lesson              CourseLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  lastPositionSeconds Int      @default(0)
+  completed           Boolean  @default(false)
+  completedAt         DateTime?
+  updatedAt           DateTime @updatedAt
+  createdAt           DateTime @default(now())
+
+  @@unique([studentId, lessonId])
+  @@index([studentId, courseId])
+  @@map("lesson_progress")
+}
+
+model Assignment {
+  id            String   @id @default(uuid())
+  courseId      String
+  course        Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title         String
+  instructions  String
+  dueDate       DateTime?
+  attachmentUrl String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  submissions   AssignmentSubmission[]
+
+  @@index([courseId])
+  @@map("assignments")
+}
+
+model AssignmentSubmission {
+  id            String     @id @default(uuid())
+  assignmentId  String
+  assignment    Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId     String
+  submissionUrl String?
+  notes         String?
+  status        String     @default("SUBMITTED") // SUBMITTED | GRADED | CHANGES_REQUESTED
+  feedback      String?
+  grade         String?
+  submittedAt   DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@unique([assignmentId, studentId])
+  @@index([studentId])
+  @@map("assignment_submissions")
+}
+
+model Quiz {
+  id            String   @id @default(uuid())
+  courseId      String
+  course        Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title         String
+  description   String?
+  questionsJson Json     @default("[]")
+  passingScore  Int      @default(70)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  attempts      QuizAttempt[]
+
+  @@index([courseId])
+  @@map("quizzes")
+}
+
+model QuizAttempt {
+  id          String   @id @default(uuid())
+  quizId      String
+  quiz        Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  studentId   String
+  answersJson Json
+  score       Int      @default(0)
+  passed      Boolean  @default(false)
+  attemptedAt DateTime @default(now())
+
+  @@index([quizId, studentId])
+  @@map("quiz_attempts")
 }

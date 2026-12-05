@@ -2,9 +2,36 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Award, BookOpen, Calendar, CheckCircle2, Compass, ArrowRight } from "lucide-react";
+import Image from "next/image";
+import { Award, BookOpen, Calendar, CheckCircle2, Compass, PlayCircle } from "lucide-react";
 import { StudentShell, StudentStatusBadge } from "@/components/student/StudentShell";
+import { COURSE_IMAGE_MAP } from "@/lib/api";
 import { studentFetch } from "@/lib/student-auth";
+
+function ProgressRing({ percent }: { percent: number }) {
+  const radius = 26;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (Math.min(100, Math.max(0, percent)) / 100) * circumference;
+  return (
+    <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
+      <svg className="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r={radius} fill="none" stroke="#E1E6EC" strokeWidth="5" />
+        <circle
+          cx="32"
+          cy="32"
+          r={radius}
+          fill="none"
+          stroke="#2463A6"
+          strokeWidth="5"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          strokeLinecap="round"
+        />
+      </svg>
+      <span className="absolute text-xs font-bold text-[#10264A]">{percent}%</span>
+    </div>
+  );
+}
 
 export default function StudentDashboardPage() {
   const [enrollments, setEnrollments] = useState<any[]>([]);
@@ -24,10 +51,13 @@ export default function StudentDashboardPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  const continueCourse =
+    enrollments.find((e) => e.status === "ACTIVE") || enrollments[0] || null;
+
   return (
     <StudentShell
-      title="Student Dashboard"
-      subtitle="Track your practical certification programmes, batch schedules, and verified credentials."
+      title="Student Learning Portal"
+      subtitle="Continue your practical 30-hour certification programmes, video lessons, and credentials."
     >
       {({ student }) => {
         const activeCount = enrollments.filter((e) =>
@@ -36,35 +66,56 @@ export default function StudentDashboardPage() {
         const completedCount = enrollments.filter((e) => e.status === "COMPLETED").length;
 
         return (
-          <div className="space-y-6">
-            {/* Welcome Card */}
-            <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-nav font-bold uppercase tracking-wider text-[#2463A6]">
-                  Welcome Back · {student.studentCode}
-                </p>
-                <h2 className="text-xl sm:text-2xl font-bold text-[#10264A] mt-1">
-                  Hello, {student.fullName}
-                </h2>
-                <p className="text-sm text-[#526477] mt-1">
-                  {student.collegeName || "VLearnin Academy Learner"} ·{" "}
-                  {student.qualification || "Certification Track"}
-                </p>
+          <div className="space-y-8">
+            {/* Visual Welcome Banner */}
+            <div className="relative rounded-[18px] overflow-hidden bg-[#10264A] text-white border border-[#17324D] shadow-sm">
+              <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
+                <div className="lg:col-span-7 p-6 sm:p-8 space-y-3">
+                  <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 border border-[#C49A59]/50 text-[#C49A59] text-[11px] font-nav font-bold uppercase tracking-wider">
+                    {student.studentCode} · {student.qualification || "Certification Track"}
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-bold text-white">
+                    Welcome back, {student.fullName}
+                  </h2>
+                  <p className="text-sm text-white/80 max-w-xl">
+                    {student.collegeName || "VLearnin Academy Learner"} · Stay consistent with your mentor-guided lessons and capstone evaluations.
+                  </p>
+                  <div className="pt-2 flex flex-wrap gap-3">
+                    {continueCourse && (
+                      <Link
+                        href={`/student/learn?course=${encodeURIComponent(continueCourse.course?.slug || continueCourse.courseId)}`}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] bg-[#C49A59] hover:bg-[#b58b4b] text-[#10264A] text-xs font-bold uppercase tracking-wider"
+                      >
+                        <PlayCircle className="w-4 h-4" />
+                        <span>Resume Learning</span>
+                      </Link>
+                    )}
+                    <Link
+                      href="/courses"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] bg-white/10 hover:bg-white/20 text-white text-xs font-semibold uppercase tracking-wider border border-white/20"
+                    >
+                      <Compass className="w-4 h-4 text-[#C49A59]" />
+                      <span>Explore Courses</span>
+                    </Link>
+                  </div>
+                </div>
+                <div className="hidden lg:block lg:col-span-5 relative h-60">
+                  <Image
+                    src="/images/hero-1.jpg"
+                    alt="VLearnin practical certification learning"
+                    fill
+                    className="object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#10264A] via-[#10264A]/40 to-transparent" />
+                </div>
               </div>
-              <Link
-                href="/courses"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] bg-[#17324D] hover:bg-[#10264A] text-white text-xs font-semibold uppercase tracking-wider shrink-0"
-              >
-                <Compass className="w-4 h-4 text-[#C49A59]" />
-                <span>Browse All Programmes</span>
-              </Link>
             </div>
 
-            {/* KPI Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Real Learning KPIs */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-5">
-                <div className="flex items-center justify-between text-[#526477] text-xs font-semibold">
-                  <span>Registered Courses</span>
+                <div className="flex items-center justify-between text-xs font-semibold text-[#526477]">
+                  <span>My Courses</span>
                   <BookOpen className="w-4 h-4 text-[#2463A6]" />
                 </div>
                 <p className="text-2xl font-bold text-[#10264A] mt-2">
@@ -72,8 +123,8 @@ export default function StudentDashboardPage() {
                 </p>
               </div>
               <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-5">
-                <div className="flex items-center justify-between text-[#526477] text-xs font-semibold">
-                  <span>Active / Upcoming</span>
+                <div className="flex items-center justify-between text-xs font-semibold text-[#526477]">
+                  <span>In Progress</span>
                   <Calendar className="w-4 h-4 text-[#1D4ED8]" />
                 </div>
                 <p className="text-2xl font-bold text-[#10264A] mt-2">
@@ -81,8 +132,8 @@ export default function StudentDashboardPage() {
                 </p>
               </div>
               <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-5">
-                <div className="flex items-center justify-between text-[#526477] text-xs font-semibold">
-                  <span>Completed Programmes</span>
+                <div className="flex items-center justify-between text-xs font-semibold text-[#526477]">
+                  <span>Completed</span>
                   <CheckCircle2 className="w-4 h-4 text-[#15803D]" />
                 </div>
                 <p className="text-2xl font-bold text-[#10264A] mt-2">
@@ -90,8 +141,8 @@ export default function StudentDashboardPage() {
                 </p>
               </div>
               <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-5">
-                <div className="flex items-center justify-between text-[#526477] text-xs font-semibold">
-                  <span>Earned Certificates</span>
+                <div className="flex items-center justify-between text-xs font-semibold text-[#526477]">
+                  <span>Certificates</span>
                   <Award className="w-4 h-4 text-[#C49A59]" />
                 </div>
                 <p className="text-2xl font-bold text-[#10264A] mt-2">
@@ -100,105 +151,126 @@ export default function StudentDashboardPage() {
               </div>
             </div>
 
-            {/* Active Enrollments */}
-            <div className="bg-white border border-[#E1E6EC] rounded-[16px] overflow-hidden">
-              <div className="px-6 py-4 border-b border-[#E1E6EC] flex items-center justify-between">
-                <h3 className="text-base font-bold text-[#10264A]">My Course Registrations</h3>
-                <Link
-                  href="/student/courses"
-                  className="text-xs font-semibold text-[#2463A6] hover:underline inline-flex items-center gap-1"
-                >
-                  <span>View All</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+            {/* Continue Learning Featured Card */}
+            {continueCourse && (
+              <div className="space-y-3">
+                <h3 className="text-sm font-nav font-bold uppercase tracking-wider text-[#526477]">
+                  Continue Learning
+                </h3>
+                <div className="bg-white border border-[#E1E6EC] rounded-[18px] p-5 sm:p-6 flex flex-col md:flex-row items-center gap-6 shadow-xs">
+                  <div className="relative w-full md:w-64 aspect-[16/10] rounded-[12px] overflow-hidden shrink-0 border border-[#E1E6EC]">
+                    <Image
+                      src={
+                        continueCourse.course?.imageUrl ||
+                        COURSE_IMAGE_MAP[continueCourse.course?.slug] ||
+                        "/images/domain-analytics.jpg"
+                      }
+                      alt={continueCourse.course?.title || "Course"}
+                      fill
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="flex-1 space-y-2 w-full">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <StudentStatusBadge status={continueCourse.status} />
+                      <span className="text-xs text-[#526477]">
+                        {continueCourse.batch?.name || "Active Cohort"}
+                      </span>
+                    </div>
+                    <h4 className="text-xl font-bold text-[#10264A]">
+                      {continueCourse.course?.title}
+                    </h4>
+                    <p className="text-xs text-[#526477] line-clamp-2">
+                      {continueCourse.course?.summary}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-4 shrink-0">
+                    <ProgressRing percent={continueCourse.status === "COMPLETED" ? 100 : 40} />
+                    <Link
+                      href={`/student/learn?course=${encodeURIComponent(continueCourse.course?.slug || continueCourse.courseId)}`}
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-[12px] bg-[#17324D] hover:bg-[#10264A] text-white text-xs font-semibold"
+                    >
+                      <PlayCircle className="w-4 h-4 text-[#C49A59]" />
+                      <span>Continue Learning</span>
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* My Learning Image Cards */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-nav font-bold uppercase tracking-wider text-[#526477]">
+                  My Learning ({enrollments.length})
+                </h3>
+                <Link href="/student/courses" className="text-xs font-semibold text-[#2463A6] hover:underline">
+                  View Full Schedule →
                 </Link>
               </div>
-
-              {loading ? (
-                <p className="p-6 text-sm text-[#526477]">Loading your courses...</p>
-              ) : enrollments.length === 0 ? (
-                <div className="p-8 text-center space-y-3">
-                  <p className="text-sm text-[#526477]">
-                    You have not registered for any certification programmes yet.
-                  </p>
+              {enrollments.length === 0 ? (
+                <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-10 text-center space-y-3">
+                  <p className="text-sm text-[#526477]">You haven&apos;t enrolled in any courses yet.</p>
                   <Link
                     href="/courses"
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] bg-[#2463A6] text-white text-xs font-semibold"
+                    className="inline-flex items-center px-5 py-2.5 rounded-[12px] bg-[#17324D] text-white text-xs font-semibold"
                   >
-                    Explore Courses
+                    Explore Programmes
                   </Link>
                 </div>
               ) : (
-                <div className="divide-y divide-[#E1E6EC]">
-                  {enrollments.slice(0, 5).map((e) => (
-                    <div
-                      key={e.id}
-                      className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#FAF9F6]"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2.5 flex-wrap">
-                          <h4 className="font-bold text-sm text-[#10264A]">{e.course?.title}</h4>
-                          <StudentStatusBadge status={e.status} />
-                        </div>
-                        <p className="text-xs text-[#526477]">
-                          Batch: {e.batch?.name || e.batchCode || "Batch assignment pending"} ·{" "}
-                          {e.batch?.schedule || e.learningMode}
-                        </p>
-                      </div>
-                      <Link
-                        href="/student/courses"
-                        className="text-xs font-semibold text-[#2463A6] hover:underline shrink-0"
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {enrollments.map((e) => {
+                    const thumb =
+                      e.course?.imageUrl ||
+                      COURSE_IMAGE_MAP[e.course?.slug] ||
+                      "/images/hero-1.jpg";
+                    const pct = e.status === "COMPLETED" ? 100 : 35;
+                    return (
+                      <div
+                        key={e.id}
+                        className="bg-white border border-[#E1E6EC] rounded-[16px] overflow-hidden flex flex-col justify-between hover:border-[#2463A6]/60 transition-colors"
                       >
-                        View Course Details →
-                      </Link>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Recent Certificates */}
-            <div className="bg-white border border-[#E1E6EC] rounded-[16px] overflow-hidden">
-              <div className="px-6 py-4 border-b border-[#E1E6EC] flex items-center justify-between">
-                <h3 className="text-base font-bold text-[#10264A]">Verified Certificates</h3>
-                <Link
-                  href="/student/certificates"
-                  className="text-xs font-semibold text-[#2463A6] hover:underline inline-flex items-center gap-1"
-                >
-                  <span>Manage Certificates</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-              {certificates.length === 0 ? (
-                <p className="p-6 text-sm text-[#526477]">
-                  Certificates appear here once issued by VLearnin Academic Board upon programme completion.
-                </p>
-              ) : (
-                <div className="divide-y divide-[#E1E6EC]">
-                  {certificates.map((cert) => (
-                    <div
-                      key={cert.id}
-                      className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                    >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-sm text-[#10264A]">
-                            {cert.programmeTitle}
-                          </span>
-                          <StudentStatusBadge status={cert.status} />
+                        <div>
+                          <div className="relative aspect-[16/9] w-full bg-[#F1F6FB]">
+                            <Image src={thumb} alt={e.course?.title || "Course"} fill className="object-cover" />
+                            <div className="absolute top-3 right-3">
+                              <StudentStatusBadge status={e.status} />
+                            </div>
+                          </div>
+                          <div className="p-5 space-y-2">
+                            <h4 className="font-bold text-base text-[#10264A] line-clamp-1">
+                              {e.course?.title}
+                            </h4>
+                            <p className="text-xs text-[#526477]">
+                              Mentor: {e.batch?.mentor?.fullName || "VLearnin Faculty"}
+                            </p>
+                            <div className="pt-2 space-y-1">
+                              <div className="flex justify-between text-[11px] font-semibold text-[#526477]">
+                                <span>Course Progress</span>
+                                <span className="text-[#10264A]">{pct}%</span>
+                              </div>
+                              <div className="w-full h-2 bg-[#F1F6FB] rounded-full overflow-hidden">
+                                <div
+                                  className="h-full bg-[#2463A6] rounded-full"
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                            </div>
+                          </div>
                         </div>
-                        <p className="text-xs text-[#526477] mt-1">
-                          Credential ID: <span className="font-mono font-semibold">{cert.certificateId}</span> · Issued{" "}
-                          {new Date(cert.issueDate).toLocaleDateString("en-IN")}
-                        </p>
+                        <div className="px-5 pb-5">
+                          <Link
+                            href={`/student/learn?course=${encodeURIComponent(e.course?.slug || e.courseId)}`}
+                            className="w-full py-2.5 rounded-[10px] bg-[#F1F6FB] hover:bg-[#2463A6] text-[#10264A] hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+                          >
+                            <PlayCircle className="w-4 h-4" />
+                            <span>Open Course Player</span>
+                          </Link>
+                        </div>
                       </div>
-                      <Link
-                        href={`/verify-certificate/${cert.certificateId}`}
-                        className="text-xs font-semibold text-[#2463A6] hover:underline"
-                      >
-                        Verify Credential →
-                      </Link>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

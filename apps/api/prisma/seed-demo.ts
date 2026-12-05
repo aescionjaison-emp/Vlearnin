@@ -426,6 +426,141 @@ async function main() {
     });
   }
 
+  // 11. Demo Creators & Password Admin/Creator Accounts
+  const creatorHash = await argon2.hash("VLearnin-Creator!2026", {
+    type: argon2.argon2id,
+  });
+  const creatorSimpleHash = await argon2.hash("Creator@2026", {
+    type: argon2.argon2id,
+  });
+  const adminSimpleHash = await argon2.hash("Admin@2026", {
+    type: argon2.argon2id,
+  });
+
+  await prisma.adminUser.upsert({
+    where: { email: "admin@vlearnin.com" },
+    create: {
+      email: "admin@vlearnin.com",
+      name: "VLearnin Super Admin",
+      passwordHash: adminSimpleHash,
+      role: "SUPER_ADMIN",
+      accountStatus: "ACTIVE",
+      isActive: true,
+    },
+    update: { passwordHash: adminSimpleHash, role: "SUPER_ADMIN", isActive: true },
+  });
+
+  const demoCreator = await prisma.creator.upsert({
+    where: { email: "creator.demo@vlearnin.example" },
+    create: {
+      creatorCode: "VLN-CRT-1001",
+      fullName: "Ananya Rao",
+      email: "creator.demo@vlearnin.example",
+      passwordHash: creatorHash,
+      designation: "Lead AI & Analytics Instructor",
+      qualification: "M.Tech, IIM Analytics Fellow",
+      experienceYears: "9 Years",
+      expertise: "Generative AI, Power BI & Business Analytics",
+      bio: "Designing applied 30-hour certification programmes for Indian graduates.",
+      photoUrl: "/images/domain-analytics.jpg",
+      accountStatus: "ACTIVE",
+      approvalStatus: "ACTIVE",
+    },
+    update: { passwordHash: creatorHash, accountStatus: "ACTIVE", approvalStatus: "ACTIVE" },
+  });
+
+  await prisma.creator.upsert({
+    where: { email: "creator@vlearnin.com" },
+    create: {
+      creatorCode: "VLN-CRT-1002",
+      fullName: "VLearnin Content Creator",
+      email: "creator@vlearnin.com",
+      passwordHash: creatorSimpleHash,
+      designation: "Senior Curriculum Designer",
+      expertise: "Corporate Finance & Digital Growth",
+      photoUrl: "/images/hero-3.jpg",
+      accountStatus: "ACTIVE",
+      approvalStatus: "ACTIVE",
+    },
+    update: { passwordHash: creatorSimpleHash, accountStatus: "ACTIVE", approvalStatus: "ACTIVE" },
+  });
+
+  // 12. Seed Course Lessons, Assignment & Quiz on AI & Power BI Courses
+  const firstCourseModules = await prisma.courseModule.findMany({
+    where: { courseId: { in: [aiCourseId, pbiCourseId] } },
+    orderBy: { moduleNumber: "asc" },
+  });
+  for (const mod of firstCourseModules) {
+    const existingLessons = await prisma.courseLesson.count({ where: { moduleId: mod.id } });
+    if (existingLessons === 0) {
+      await prisma.courseLesson.createMany({
+        data: [
+          {
+            moduleId: mod.id,
+            lessonNumber: 1,
+            title: `${mod.title} — Concept Walkthrough`,
+            lessonType: "VIDEO",
+            description: mod.summary || "Practical guided walkthrough with real industry workflows.",
+            durationSeconds: 720,
+            videoThumbnailUrl: "/images/course-ai-commerce.jpg",
+            isFreePreview: mod.moduleNumber === 1,
+          },
+          {
+            moduleId: mod.id,
+            lessonNumber: 2,
+            title: `${mod.title} — Applied Lab Exercise`,
+            lessonType: "TEXT",
+            description: "Step-by-step hands-on worksheet and practical checklist.",
+            contentBody: `Complete the practical exercise for ${mod.title} using the structured prompt/analysis template discussed in class.`,
+            durationSeconds: 480,
+          },
+        ],
+      });
+    }
+  }
+
+  const assignCount = await prisma.assignment.count({ where: { courseId: pbiCourseId } });
+  if (assignCount === 0) {
+    await prisma.assignment.create({
+      data: {
+        courseId: pbiCourseId,
+        title: "Executive Sales & Margin Dashboard",
+        instructions: "Build an interactive 3-page Power BI dashboard with KPI cards, regional drill-down, and DAX YoY margin calculation.",
+      },
+    });
+  }
+
+  const quizCount = await prisma.quiz.count({ where: { courseId: pbiCourseId } });
+  if (quizCount === 0) {
+    await prisma.quiz.create({
+      data: {
+        courseId: pbiCourseId,
+        title: "Power BI & DAX Readiness Assessment",
+        description: "Verify your understanding of data modeling, Power Query, and DAX measures.",
+        passingScore: 70,
+        questionsJson: [
+          {
+            id: "q1",
+            prompt: "Which language is used for calculated measures in Power BI?",
+            options: ["SQL", "DAX", "HTML", "CSS"],
+            correctIndex: 1,
+          },
+          {
+            id: "q2",
+            prompt: "Which schema is recommended for Power BI analytical models?",
+            options: ["Star Schema", "Flat CSV only", "Unlinked Tables", "Circular Graph"],
+            correctIndex: 0,
+          },
+        ],
+      },
+    });
+  }
+
+  await prisma.course.updateMany({
+    where: { id: pbiCourseId, creatorId: null },
+    data: { creatorId: demoCreator.id },
+  });
+
   console.log("Demo seed completed successfully.");
 }
 

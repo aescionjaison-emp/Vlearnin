@@ -75,7 +75,12 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  if (!forceShow && (pathname?.startsWith("/admin") || pathname?.startsWith("/student"))) {
+  if (
+    !forceShow &&
+    (pathname?.startsWith("/admin") ||
+      pathname?.startsWith("/student") ||
+      pathname?.startsWith("/creator"))
+  ) {
     return null;
   }
 

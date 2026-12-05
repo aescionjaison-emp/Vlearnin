@@ -545,6 +545,97 @@ export function handleDemoStudentRequest<T = any>(
     const list = state.certificates.filter((c) => c.studentId === currentStudent?.id);
     return { certificates: list } as T;
   }
+  if (path.startsWith("/student/learning/")) {
+    const courseId = path.split("/")[3];
+    const enr = state.enrollments.find(
+      (e) =>
+        e.studentId === currentStudent?.id &&
+        (e.courseId === courseId ||
+          state.courses.find((c) => c.id === e.courseId)?.slug === courseId),
+    );
+    const course =
+      state.courses.find((c) => c.id === enr?.courseId) || state.courses[0];
+    const modules = (course.modules || []).map((m: any) => ({
+      ...m,
+      lessons: [
+        {
+          id: `${m.id}-l1`,
+          lessonNumber: 1,
+          title: `${m.title} — Concept Walkthrough`,
+          lessonType: "VIDEO",
+          description: m.summary,
+          durationSeconds: 720,
+          videoThumbnailUrl: "/images/course-ai-commerce.jpg",
+        },
+        {
+          id: `${m.id}-l2`,
+          lessonNumber: 2,
+          title: `${m.title} — Applied Lab Exercise`,
+          lessonType: "TEXT",
+          description: "Hands-on practical checklist & template.",
+          contentBody: `Complete the practical lab for ${m.title}.`,
+          durationSeconds: 480,
+        },
+      ],
+    }));
+    const progress = (state as any).demoProgress || [];
+    const totalLessons = modules.reduce((s: number, m: any) => s + m.lessons.length, 0);
+    const completedCount = progress.filter((p: any) => p.completed && p.courseId === course.id).length;
+    return {
+      enrollment: enr || { id: "demo-enr", courseId: course.id, status: "ACTIVE" },
+      completionPercent: totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0,
+      completedLessonCount: completedCount,
+      totalLessonCount: totalLessons,
+      progress,
+      assignments: [
+        {
+          id: "asg-1",
+          title: `${course.title} — Applied Capstone`,
+          instructions: "Submit your completed project workbook or presentation link.",
+          submission: null,
+        },
+      ],
+      quizzes: [
+        {
+          id: "quiz-1",
+          title: `${course.title} — Readiness Check`,
+          passingScore: 70,
+          questionsJson: [
+            {
+              id: "q1",
+              prompt: "Which approach best aligns with VLearnin's 30-hour model?",
+              options: ["Theory only", "Applied project + mentorship", "Memorization", "None"],
+            },
+          ],
+          attempts: [],
+        },
+      ],
+      certificate: state.certificates.find((c) => c.courseId === course.id) || null,
+    } as T;
+  }
+  if (path === "/student/progress" && method === "POST") {
+    const progress = ((state as any).demoProgress = (state as any).demoProgress || []);
+    const existing = progress.find((p: any) => p.lessonId === body.lessonId);
+    if (existing) {
+      existing.completed = Boolean(body.completed);
+      existing.lastPositionSeconds = Number(body.lastPositionSeconds || 0);
+    } else {
+      progress.push({
+        lessonId: body.lessonId,
+        courseId: body.courseId,
+        completed: Boolean(body.completed),
+        lastPositionSeconds: Number(body.lastPositionSeconds || 0),
+      });
+    }
+    saveDemoState(state);
+    return { progress: existing || progress[progress.length - 1] } as T;
+  }
+  if (path.startsWith("/student/quizzes/") && path.endsWith("/submit")) {
+    return { score: 100, passed: true, correct: 1, total: 1 } as T;
+  }
+  if (path.startsWith("/student/assignments/") && path.endsWith("/submit")) {
+    return { submission: { status: "SUBMITTED", notes: body.notes } } as T;
+  }
   if (path === "/student/notifications") {
     return {
       notifications: state.notifications.filter(

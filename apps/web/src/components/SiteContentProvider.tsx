@@ -47,7 +47,98 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
       setContent(loadLocalSiteContent());
     };
     window.addEventListener("vlearnin:content-updated", onUpdated);
-    return () => window.removeEventListener("vlearnin:content-updated", onUpdated);
+
+    const isEditorFrame =
+      typeof window !== "undefined" &&
+      window.location.search.includes("vlearnin_editor=1") &&
+      window.self !== window.top;
+
+    let selectedEl: HTMLElement | null = null;
+    let selectModeEnabled = isEditorFrame;
+
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === "VLEARNIN_APPLY_CONTENT" && event.data.content) {
+        setContent(event.data.content);
+      } else if (event.data?.type === "VLEARNIN_SET_SELECT_MODE") {
+        selectModeEnabled = Boolean(event.data.enabled);
+        setEditMode(selectModeEnabled);
+        if (!selectModeEnabled && selectedEl) {
+          selectedEl.style.outline = "";
+          selectedEl = null;
+        }
+      } else if (event.data?.type === "VLEARNIN_APPLY_INLINE_STYLE" && event.data.styles) {
+        if (selectedEl) {
+          Object.assign(selectedEl.style, event.data.styles);
+        }
+      } else if (event.data?.type === "VLEARNIN_REPLACE_IMAGE" && selectedEl) {
+        const img = selectedEl.tagName === "IMG" ? (selectedEl as HTMLImageElement) : selectedEl.querySelector("img");
+        if (img && event.data.src) {
+          img.src = event.data.src;
+          if (event.data.alt !== undefined) img.alt = event.data.alt;
+        }
+      }
+    };
+
+    const onClick = (e: MouseEvent) => {
+      if (!isEditorFrame || !selectModeEnabled) return;
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const editable =
+        (target.closest("[data-editable-path]") as HTMLElement | null) ||
+        (target.closest("h1,h2,h3,h4,p,a,button,img,section") as HTMLElement | null) ||
+        target;
+      e.preventDefault();
+      e.stopPropagation();
+      if (selectedEl) selectedEl.style.outline = "";
+      selectedEl = editable;
+      selectedEl.style.outline = "2px solid #2463A6";
+      selectedEl.style.outlineOffset = "2px";
+
+      const cs = window.getComputedStyle(editable);
+      const imgEl =
+        editable.tagName === "IMG"
+          ? (editable as HTMLImageElement)
+          : editable.querySelector("img");
+
+      window.parent.postMessage(
+        {
+          type: "VLEARNIN_ELEMENT_SELECTED",
+          payload: {
+            path: editable.getAttribute("data-editable-path") || "",
+            tagName: editable.tagName.toLowerCase(),
+            text: editable.innerText?.slice(0, 500) || "",
+            href: (editable as HTMLAnchorElement).getAttribute?.("href") || "",
+            src: imgEl?.getAttribute("src") || "",
+            alt: imgEl?.getAttribute("alt") || "",
+            styles: {
+              color: cs.color,
+              fontSize: cs.fontSize,
+              fontWeight: cs.fontWeight,
+              fontFamily: cs.fontFamily,
+              textAlign: cs.textAlign,
+              backgroundColor: cs.backgroundColor,
+              borderRadius: cs.borderRadius,
+            },
+          },
+        },
+        window.location.origin,
+      );
+    };
+
+    if (isEditorFrame) {
+      setEditMode(true);
+      window.addEventListener("message", onMessage);
+      document.addEventListener("click", onClick, true);
+    }
+
+    return () => {
+      window.removeEventListener("vlearnin:content-updated", onUpdated);
+      if (isEditorFrame) {
+        window.removeEventListener("message", onMessage);
+        document.removeEventListener("click", onClick, true);
+      }
+    };
   }, []);
 
   const setByPath = useCallback((path: string, value: unknown) => {
