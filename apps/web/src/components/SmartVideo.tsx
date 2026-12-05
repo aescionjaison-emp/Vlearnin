@@ -190,12 +190,21 @@ export function SmartVideo({
           setDuration(v.duration || 0);
           v.playbackRate = speed;
         }}
-        onPlay={() => setPlaying(true)}
+        onPlay={(e) => {
+          const v = e.currentTarget;
+          if (v.currentTime > maxWatchedRef.current + 1.5) {
+            v.currentTime = maxWatchedRef.current;
+          }
+          setPlaying(true);
+        }}
         onPause={() => setPlaying(false)}
         onTimeUpdate={(e) => {
           const v = e.currentTarget;
           if (!v.seeking && v.currentTime <= maxWatchedRef.current + 1.5) {
             maxWatchedRef.current = Math.max(maxWatchedRef.current, v.currentTime);
+          } else if (v.currentTime > maxWatchedRef.current + 1.5) {
+            v.currentTime = maxWatchedRef.current;
+            return;
           }
           setCurrentTime(v.currentTime);
         }}
