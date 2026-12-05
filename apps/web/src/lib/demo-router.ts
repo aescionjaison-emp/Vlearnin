@@ -407,6 +407,93 @@ export function handleDemoAdminRequest<T = any>(
     return { ok: true, message: "Demo backup restore completed." } as T;
   }
 
+  if (cleanPath === "/admin/creators" && method === "GET") {
+    return {
+      creators: [
+        {
+          id: "crt-demo-1",
+          creatorCode: "VLN-CRT-1001",
+          fullName: "Ananya Rao",
+          email: "creator.demo@vlearnin.example",
+          designation: "Lead AI & Analytics Instructor",
+          expertise: "Generative AI, Power BI & Business Analytics",
+          photoUrl: "/images/domain-analytics.jpg",
+          approvalStatus: "ACTIVE",
+        },
+        {
+          id: "crt-demo-2",
+          creatorCode: "VLN-CRT-1002",
+          fullName: "VLearnin Content Creator",
+          email: "creator@vlearnin.com",
+          designation: "Senior Curriculum Designer",
+          expertise: "Corporate Finance & Digital Growth",
+          photoUrl: "/images/hero-3.jpg",
+          approvalStatus: "ACTIVE",
+        },
+      ],
+    } as T;
+  }
+
+  if (cleanPath === "/admin/approvals" && method === "GET") {
+    return {
+      submissions: (state.submissions || []).map((sub: any) => ({
+        ...sub,
+        course: state.courses.find((c) => c.id === sub.courseId) || sub.course,
+      })),
+    } as T;
+  }
+
+  if (cleanPath.startsWith("/admin/approvals/") && cleanPath.endsWith("/approve") && method === "POST") {
+    const subId = cleanPath.split("/")[3];
+    const sub = (state.submissions || []).find((s: any) => s.id === subId);
+    if (sub) {
+      const nextStatus = body?.publishNow ? "PUBLISHED" : "APPROVED";
+      sub.status = nextStatus;
+      sub.adminSummary = body?.publishNow ? "Approved & Published" : "Approved";
+      const course = state.courses.find((c) => c.id === sub.courseId);
+      if (course) {
+        course.approvalStatus = nextStatus;
+        if (body?.publishNow) course.status = "PUBLISHED";
+      }
+      saveDemoState(state);
+    }
+    return { ok: true } as T;
+  }
+
+  if (cleanPath.startsWith("/admin/approvals/") && cleanPath.endsWith("/request-changes") && method === "POST") {
+    const subId = cleanPath.split("/")[3];
+    const sub = (state.submissions || []).find((s: any) => s.id === subId);
+    if (sub) {
+      sub.status = "CHANGES_REQUESTED";
+      sub.adminSummary = body.summary;
+      sub.feedbackItems = sub.feedbackItems || [];
+      sub.feedbackItems.unshift({
+        id: `fb-${Date.now()}`,
+        targetType: body.targetType || "COURSE",
+        severity: "CHANGES_REQUESTED",
+        comment: body.comment || body.summary,
+        isResolved: false,
+      });
+      const course = state.courses.find((c) => c.id === sub.courseId);
+      if (course) course.approvalStatus = "CHANGES_REQUESTED";
+      saveDemoState(state);
+    }
+    return { ok: true } as T;
+  }
+
+  if (cleanPath.startsWith("/admin/approvals/") && cleanPath.endsWith("/reject") && method === "POST") {
+    const subId = cleanPath.split("/")[3];
+    const sub = (state.submissions || []).find((s: any) => s.id === subId);
+    if (sub) {
+      sub.status = "REJECTED";
+      sub.adminSummary = body?.summary || "Rejected";
+      const course = state.courses.find((c) => c.id === sub.courseId);
+      if (course) course.approvalStatus = "REJECTED";
+      saveDemoState(state);
+    }
+    return { ok: true } as T;
+  }
+
   if (cleanPath === "/admin/access/users" && method === "GET") {
     return {
       users: state.adminUsers.map(({ password: _p, ...u }) => u),

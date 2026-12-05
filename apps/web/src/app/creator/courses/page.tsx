@@ -48,6 +48,11 @@ function CreatorCoursesContent({
   });
   const [uploading, setUploading] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [editTitle, setEditTitle] = useState("");
+  const [editSummary, setEditSummary] = useState("");
+  const [editOverview, setEditOverview] = useState("");
+  const [editIdealFor, setEditIdealFor] = useState("");
+  const [editDurationHours, setEditDurationHours] = useState(30);
 
   useEffect(() => {
     creatorFetch<{ categories: any[] }>("/creator/categories")
@@ -56,6 +61,16 @@ function CreatorCoursesContent({
   }, []);
 
   const selected = courses.find((c) => c.id === selectedId) || courses[0] || null;
+
+  useEffect(() => {
+    if (selected) {
+      setEditTitle(selected.title || "");
+      setEditSummary(selected.summary || "");
+      setEditOverview(selected.overview || "");
+      setEditIdealFor(selected.idealFor || "");
+      setEditDurationHours(Number(selected.durationHours || 30));
+    }
+  }, [selected?.id, selected?.title, selected?.summary, selected?.overview]);
 
   const handleCreateCourse = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,6 +123,10 @@ function CreatorCoursesContent({
       let bin = "";
       for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
       const base64 = btoa(bin);
+      const dataUrl =
+        target === "thumbnail" && file.size < 1.5 * 1024 * 1024
+          ? `data:${file.type || "image/jpeg"};base64,${base64}`
+          : undefined;
       const res = await creatorFetch<{ asset: { publicUrl: string } }>(
         "/media/creator/upload",
         {
@@ -116,6 +135,7 @@ function CreatorCoursesContent({
             fileName: file.name,
             mimeType: file.type || (target === "video" ? "video/mp4" : "image/jpeg"),
             base64,
+            dataUrl,
             category: target,
           }),
         },
@@ -236,29 +256,86 @@ function CreatorCoursesContent({
       {selected && (
         <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-6 space-y-5">
           {step === 0 && (
-            <div className="space-y-4 max-w-2xl">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await handleUpdateSelected({
+                  title: editTitle,
+                  summary: editSummary,
+                  overview: editOverview,
+                  idealFor: editIdealFor,
+                  durationHours: Number(editDurationHours),
+                });
+              }}
+              className="space-y-4 max-w-2xl"
+            >
               <h3 className="text-base font-bold text-[#10264A]">Course Identity</h3>
-              <input
-                defaultValue={selected.title}
-                onBlur={(e) => handleUpdateSelected({ title: e.target.value })}
-                placeholder="Course Title"
-                className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm"
-              />
-              <textarea
-                rows={3}
-                defaultValue={selected.summary}
-                onBlur={(e) => handleUpdateSelected({ summary: e.target.value })}
-                placeholder="Short Summary"
-                className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm"
-              />
-              <textarea
-                rows={4}
-                defaultValue={selected.overview}
-                onBlur={(e) => handleUpdateSelected({ overview: e.target.value })}
-                placeholder="Full Course Overview"
-                className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm"
-              />
-            </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#10264A] mb-1">Course Title</label>
+                <input
+                  required
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  placeholder="Course Title"
+                  className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#10264A] mb-1">Short Summary</label>
+                <textarea
+                  rows={2}
+                  value={editSummary}
+                  onChange={(e) => setEditSummary(e.target.value)}
+                  placeholder="Short Summary"
+                  className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#10264A] mb-1">Full Course Overview</label>
+                <textarea
+                  rows={3}
+                  value={editOverview}
+                  onChange={(e) => setEditOverview(e.target.value)}
+                  placeholder="Full Course Overview"
+                  className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#10264A] mb-1">Target Audience</label>
+                  <input
+                    value={editIdealFor}
+                    onChange={(e) => setEditIdealFor(e.target.value)}
+                    placeholder="B.Com, BBA, BCA, MBA"
+                    className="w-full px-3.5 py-2 rounded-[10px] border border-[#D8E2EE] text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#10264A] mb-1">Duration (Hours)</label>
+                  <input
+                    type="number"
+                    value={editDurationHours}
+                    onChange={(e) => setEditDurationHours(Number(e.target.value))}
+                    className="w-full px-3.5 py-2 rounded-[10px] border border-[#D8E2EE] text-sm"
+                  />
+                </div>
+              </div>
+              <div className="flex items-center gap-3 pt-1">
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-[10px] bg-[#17324D] text-white text-xs font-semibold cursor-pointer"
+                >
+                  Save Course Changes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="px-4 py-2.5 rounded-[10px] border border-[#D8E2EE] text-xs font-semibold text-[#2463A6] cursor-pointer"
+                >
+                  Next: Visuals →
+                </button>
+              </div>
+            </form>
           )}
 
           {step === 1 && (

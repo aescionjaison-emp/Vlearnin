@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useScrollPopContainer } from "@/components/motion/ScrollPop";
+import { getDemoState, shouldUseDemoMode } from "@/lib/demo-store";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
@@ -41,12 +42,39 @@ export function CoursesCatalogClient({
   const initialCat = searchParams.get("category") || "all";
   const [activeTab, setActiveTab] = useState(initialCat);
   const [query, setQuery] = useState("");
+  const [liveCourses, setLiveCourses] = useState<OfficialCourseSeed[]>(courses);
   const { openDemoModal, openBrochureModal } = useLeadModal();
   const catalogRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    if (shouldUseDemoMode()) {
+      const state = getDemoState();
+      const published = (state.courses || []).filter((c) => c.status === "PUBLISHED");
+      const extra = published
+        .filter((pc) => !courses.some((oc) => oc.slug === pc.slug))
+        .map((pc) => ({
+          ...(courses[0] || {}),
+          slug: pc.slug,
+          title: pc.title,
+          categorySlug: pc.categoryId || "ai-business-intelligence",
+          durationHours: pc.durationHours || 30,
+          durationLabel: pc.durationLabel || `${pc.durationHours || 30} Hours`,
+          summary: pc.summary || "",
+          overview: pc.overview || "",
+          idealFor: pc.idealFor || "Undergraduate & Postgraduate Students",
+          image: pc.imageUrl || "/images/course-ai-commerce.jpg",
+          tools: pc.tools || ["AI Tools", "Practical Capstone"],
+          modules: pc.modules || [],
+        })) as OfficialCourseSeed[];
+      if (extra.length > 0) {
+        setLiveCourses([...extra, ...courses]);
+      }
+    }
+  }, [courses]);
+
   const filteredCourses = useMemo(() => {
     if (activeTab === "combos") return [];
-    return courses.filter((c) => {
+    return liveCourses.filter((c) => {
       const matchCat = activeTab === "all" || c.categorySlug === activeTab;
       const q = query.trim().toLowerCase();
       const matchQ =
@@ -56,7 +84,7 @@ export function CoursesCatalogClient({
         c.tools.some((t) => t.toLowerCase().includes(q));
       return matchCat && matchQ;
     });
-  }, [courses, activeTab, query]);
+  }, [liveCourses, activeTab, query]);
 
   const filteredCombos = useMemo(() => {
     if (activeTab !== "all" && activeTab !== "combos") return [];

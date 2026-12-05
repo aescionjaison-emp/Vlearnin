@@ -87,10 +87,17 @@ function handleDemoCreatorRequest<T = any>(path: string, init: RequestInit = {})
         ),
         enrolledStudents: state.enrollments.length,
       },
-      drafts: courses.filter((c) => c.status === "DRAFT"),
+      drafts: courses.filter((c) =>
+        ["DRAFT", "CHANGES_REQUESTED"].includes(c.approvalStatus || c.status),
+      ),
       courses,
-      submissions: [],
-      notifications: [],
+      submissions: (state.submissions || []).map((sub: any) => ({
+        ...sub,
+        course: courses.find((c) => c.id === sub.courseId) || sub.course,
+      })),
+      notifications: (state.notifications || []).filter(
+        (n) => n.recipientType === "CREATOR",
+      ),
     } as T;
   }
 
@@ -146,9 +153,50 @@ function handleDemoCreatorRequest<T = any>(path: string, init: RequestInit = {})
     const course = state.courses.find((c) => c.id === courseId);
     if (course) {
       course.approvalStatus = "SUBMITTED_FOR_REVIEW";
+      state.submissions = state.submissions || [];
+      const versionNumber =
+        state.submissions.filter((s: any) => s.courseId === courseId).length + 1;
+      const sub = {
+        id: `sub-${Date.now()}`,
+        courseId,
+        creatorId: session?.id || "crt-demo-1",
+        creator: session || {
+          id: "crt-demo-1",
+          fullName: "VLearnin Content Creator",
+          email: "creator@vlearnin.com",
+        },
+        versionNumber,
+        status: "SUBMITTED_FOR_REVIEW",
+        submittedAt: new Date().toISOString(),
+        adminSummary: null,
+        feedbackItems: [],
+      };
+      state.submissions.unshift(sub);
+      state.notifications.unshift({
+        id: `notif-${Date.now()}`,
+        recipientType: "ADMIN",
+        title: `Course Submitted for Approval: ${course.title}`,
+        message: `Version v${versionNumber} submitted for review.`,
+        category: "INFO",
+        isRead: false,
+        createdAt: new Date().toISOString(),
+      });
       saveDemoState(state);
-      return { submission: { id: `sub-${Date.now()}`, courseId, status: "SUBMITTED_FOR_REVIEW" } } as T;
+      return { submission: sub } as T;
     }
+  }
+
+  if (path.startsWith("/creator/feedback/") && path.endsWith("/reply") && method === "POST") {
+    const fbId = path.split("/")[3];
+    for (const sub of state.submissions || []) {
+      const fb = (sub.feedbackItems || []).find((f: any) => f.id === fbId);
+      if (fb) {
+        fb.creatorReply = body.reply;
+        fb.isResolved = true;
+      }
+    }
+    saveDemoState(state);
+    return { ok: true } as T;
   }
 
   if (path.startsWith("/creator/courses/") && method === "PATCH") {
@@ -187,7 +235,8 @@ function handleDemoCreatorRequest<T = any>(path: string, init: RequestInit = {})
   }
 
   if (path === "/media/creator/upload" && method === "POST") {
-    return { asset: { publicUrl: "/images/course-ai-commerce.jpg" } } as T;
+    const url = body.dataUrl || "/images/course-ai-commerce.jpg";
+    return { asset: { publicUrl: url } } as T;
   }
 
   return {} as T;

@@ -59,6 +59,7 @@ export interface DemoState {
   siteVersions: Array<any>;
   media: Array<any>;
   backups: Array<any>;
+  submissions?: Array<any>;
 }
 
 const ALL_PERMISSIONS = [
@@ -370,6 +371,7 @@ function createInitialState(): DemoState {
       },
     ],
     backups: [],
+    submissions: [],
   };
 }
 
