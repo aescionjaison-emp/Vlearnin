@@ -527,3 +527,63 @@ export function demoStudentLogout() {
     window.localStorage.removeItem(STUDENT_SESSION_KEY);
   }
 }
+
+const DEMO_CATEGORY_NAMES: Record<string, string> = {
+  "ai-business-intelligence": "AI & Business Intelligence",
+  "corporate-finance-capital-markets": "Corporate Finance & Capital Markets",
+  "digital-marketing-creative-media": "Digital Marketing & Creative Media",
+};
+
+export function mergePublishedDemoCourses<T extends Record<string, any>>(
+  baseCourses: T[],
+): T[] {
+  if (!shouldUseDemoMode()) return baseCourses;
+  const state = getDemoState();
+  const published = (state.courses || []).filter(
+    (c) => c.status === "PUBLISHED" || c.approvalStatus === "PUBLISHED",
+  );
+  if (published.length === 0) return baseCourses;
+
+  const bySlug = new Map<string, any>(published.map((c) => [c.slug, c]));
+  const mergedBase = baseCourses.map((oc) => {
+    const pc = bySlug.get(oc.slug);
+    if (!pc) return oc;
+    return {
+      ...oc,
+      title: pc.title || oc.title,
+      summary: pc.summary || oc.summary,
+      overview: pc.overview || oc.overview,
+      idealFor: pc.idealFor || oc.idealFor,
+      durationHours: pc.durationHours || oc.durationHours,
+      durationLabel:
+        pc.durationLabel || `${pc.durationHours || oc.durationHours || 30} Hours`,
+      image: pc.imageUrl || oc.image,
+      categorySlug: pc.categoryId || oc.categorySlug,
+      categoryName:
+        DEMO_CATEGORY_NAMES[pc.categoryId] || oc.categoryName,
+      modules: Array.isArray(pc.modules) && pc.modules.length > 0 ? pc.modules : oc.modules,
+    };
+  });
+
+  const extra = published
+    .filter((pc) => !baseCourses.some((oc) => oc.slug === pc.slug))
+    .map((pc) => ({
+      ...(baseCourses[0] || {}),
+      slug: pc.slug,
+      title: pc.title,
+      categorySlug: pc.categoryId || "ai-business-intelligence",
+      categoryName:
+        DEMO_CATEGORY_NAMES[pc.categoryId] || "AI & Business Intelligence",
+      durationHours: pc.durationHours || 30,
+      durationLabel: pc.durationLabel || `${pc.durationHours || 30} Hours`,
+      summary: pc.summary || "Industry-aligned 30-hour certification programme.",
+      overview: pc.overview || pc.summary || "",
+      idealFor: pc.idealFor || "Undergraduate & Postgraduate Students",
+      image: pc.imageUrl || "/images/course-ai-commerce.jpg",
+      tools: pc.tools || ["AI Tools", "Practical Capstone"],
+      modules: pc.modules || [],
+      __isDemoCustom: true,
+    })) as unknown as T[];
+
+  return [...extra, ...mergedBase];
+}

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { mergePublishedDemoCourses } from "@/lib/demo-store";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -66,7 +67,13 @@ export function HomeCatalogSections({
   const { openDemoModal, openBrochureModal } = useLeadModal();
   const { content } = useSiteContent();
   const categories = content.categories.length > 0 ? content.categories : (propCategories || []);
-  const courses = content.courses.length > 0 ? content.courses : (propCourses || []);
+  const baseCourses = content.courses.length > 0 ? content.courses : (propCourses || []);
+  const [courses, setCourses] = useState(baseCourses);
+
+  useEffect(() => {
+    setCourses(mergePublishedDemoCourses(baseCourses));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [content.courses, propCourses]);
   const combos = content.combos.length > 0 ? content.combos : (propCombos || []);
 
   const [activeFilter, setActiveFilter] = useState("all");
