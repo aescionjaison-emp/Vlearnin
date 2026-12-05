@@ -11,6 +11,7 @@ import {
   ChevronRight,
   ClipboardCheck,
   FileText,
+  Lock,
   PlayCircle,
   Video,
 } from "lucide-react";
@@ -83,6 +84,17 @@ function CoursePlayerContent() {
   );
   const activeIdx = allLessons.findIndex((l) => l.id === activeLesson?.id);
 
+  const isLessonUnlocked = (lessonId: string) => {
+    const idx = allLessons.findIndex((l) => l.id === lessonId);
+    if (idx <= 0) return true;
+    return completedSet.has(lessonId) || completedSet.has(allLessons[idx - 1].id);
+  };
+
+  const canGoNext =
+    activeIdx >= 0 &&
+    activeIdx < allLessons.length - 1 &&
+    completedSet.has(activeLesson?.id);
+
   const handleMarkComplete = async () => {
     if (!activeLesson || !learning?.enrollment?.courseId) return;
     await studentFetch("/student/progress", {
@@ -93,7 +105,7 @@ function CoursePlayerContent() {
         completed: true,
       }),
     });
-    setFeedback(`Completed "${activeLesson.title}"`);
+    setFeedback(`Completed "${activeLesson.title}". Next lesson is now unlocked!`);
     await loadLearning(selectedCourseId);
   };
 
@@ -172,6 +184,8 @@ function CoursePlayerContent() {
                     <SmartVideo
                       key={activeLesson.id}
                       src={activeLesson.videoUrl}
+                      strictMode
+                      onVideoEnded={handleMarkComplete}
                       className="w-full aspect-video bg-black"
                     />
                   ) : (
@@ -216,23 +230,33 @@ function CoursePlayerContent() {
                       </button>
                       <button
                         type="button"
+                        disabled={
+                          completedSet.has(activeLesson.id) ||
+                          (activeLesson.lessonType === "VIDEO" && Boolean(activeLesson.videoUrl))
+                        }
                         onClick={handleMarkComplete}
-                        className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-xs font-semibold cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-xs font-semibold ${
                           completedSet.has(activeLesson.id)
                             ? "bg-[#ECFDF3] text-[#15803D] border border-[#BBF7D0]"
-                            : "bg-[#17324D] text-white"
+                            : activeLesson.lessonType === "VIDEO" && activeLesson.videoUrl
+                              ? "bg-[#F1F6FB] text-[#526477] border border-[#D8E2EE] cursor-not-allowed"
+                              : "bg-[#17324D] text-white cursor-pointer"
                         }`}
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>
-                          {completedSet.has(activeLesson.id) ? "Completed" : "Mark as Complete"}
+                          {completedSet.has(activeLesson.id)
+                            ? "Completed"
+                            : activeLesson.lessonType === "VIDEO" && activeLesson.videoUrl
+                              ? "Watch Full Video to Complete"
+                              : "Mark as Complete"}
                         </span>
                       </button>
                       <button
                         type="button"
-                        disabled={activeIdx >= allLessons.length - 1}
+                        disabled={!canGoNext}
                         onClick={() => setActiveLesson(allLessons[activeIdx + 1])}
-                        className="inline-flex items-center gap-1 px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-xs font-semibold disabled:opacity-40 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-xs font-semibold disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                       >
                         <span>Next</span>
                         <ChevronRight className="w-3.5 h-3.5" />
@@ -404,19 +428,27 @@ function CoursePlayerContent() {
                             {(m.lessons || []).map((l: any) => {
                               const isCurrent = activeLesson?.id === l.id;
                               const isDone = completedSet.has(l.id);
+                              const unlocked = isLessonUnlocked(l.id);
                               return (
                                 <button
                                   key={l.id}
                                   type="button"
-                                  onClick={() => setActiveLesson(l)}
-                                  className={`w-full px-5 py-3 flex items-center gap-3 text-left text-xs transition-colors cursor-pointer ${
-                                    isCurrent
-                                      ? "bg-[#F1F6FB] border-l-4 border-[#2463A6] font-semibold text-[#10264A]"
-                                      : "hover:bg-white text-[#526477]"
+                                  disabled={!unlocked}
+                                  onClick={() => {
+                                    if (unlocked) setActiveLesson(l);
+                                  }}
+                                  className={`w-full px-5 py-3 flex items-center gap-3 text-left text-xs transition-colors ${
+                                    !unlocked
+                                      ? "opacity-50 cursor-not-allowed text-[#718096]"
+                                      : isCurrent
+                                        ? "bg-[#F1F6FB] border-l-4 border-[#2463A6] font-semibold text-[#10264A] cursor-pointer"
+                                        : "hover:bg-white text-[#526477] cursor-pointer"
                                   }`}
                                 >
                                   {isDone ? (
                                     <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />
+                                  ) : !unlocked ? (
+                                    <Lock className="w-4 h-4 text-[#94A3B8] shrink-0" />
                                   ) : l.lessonType === "VIDEO" ? (
                                     <Video className="w-4 h-4 text-[#2463A6] shrink-0" />
                                   ) : (
@@ -425,7 +457,8 @@ function CoursePlayerContent() {
                                   <div className="flex-1 min-w-0">
                                     <p className="truncate text-[#10264A]">{l.title}</p>
                                     <p className="text-[10px] text-[#718096]">
-                                      {l.lessonType} Â· {Math.max(1, Math.round((l.durationSeconds || 300) / 60))} min
+                                      {!unlocked ? "Locked · Finish previous lesson · " : ""}
+                                      {l.lessonType} · {Math.max(1, Math.round((l.durationSeconds || 300) / 60))} min
                                     </p>
                                   </div>
                                 </button>
