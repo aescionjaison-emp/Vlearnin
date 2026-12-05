@@ -123,6 +123,73 @@ function handleDemoCreatorRequest<T = any>(path: string, init: RequestInit = {})
     return { course: created } as T;
   }
 
+  if (path.startsWith("/creator/courses/") && path.endsWith("/modules") && method === "POST") {
+    const courseId = path.split("/")[3];
+    const course = state.courses.find((c) => c.id === courseId);
+    if (course) {
+      course.modules = course.modules || [];
+      const mod = {
+        id: `mod-${Date.now()}`,
+        moduleNumber: course.modules.length + 1,
+        title: body.title,
+        durationHours: Number(body.durationHours || 6),
+        lessons: [],
+      };
+      course.modules.push(mod);
+      saveDemoState(state);
+      return { module: mod } as T;
+    }
+  }
+
+  if (path.startsWith("/creator/courses/") && path.endsWith("/submit") && method === "POST") {
+    const courseId = path.split("/")[3];
+    const course = state.courses.find((c) => c.id === courseId);
+    if (course) {
+      course.approvalStatus = "SUBMITTED_FOR_REVIEW";
+      saveDemoState(state);
+      return { submission: { id: `sub-${Date.now()}`, courseId, status: "SUBMITTED_FOR_REVIEW" } } as T;
+    }
+  }
+
+  if (path.startsWith("/creator/courses/") && method === "PATCH") {
+    const courseId = path.split("/")[3];
+    const course = state.courses.find((c) => c.id === courseId);
+    if (course) {
+      Object.assign(course, body);
+      saveDemoState(state);
+      return { course } as T;
+    }
+  }
+
+  if (path.startsWith("/creator/modules/") && path.endsWith("/lessons") && method === "POST") {
+    const moduleId = path.split("/")[3];
+    for (const c of state.courses) {
+      const mod = (c.modules || []).find((m: any) => m.id === moduleId);
+      if (mod) {
+        mod.lessons = mod.lessons || [];
+        const lesson = { id: `les-${Date.now()}`, lessonNumber: mod.lessons.length + 1, ...body };
+        mod.lessons.push(lesson);
+        saveDemoState(state);
+        return { lesson } as T;
+      }
+    }
+  }
+
+  if (path.startsWith("/creator/lessons/") && method === "DELETE") {
+    const lessonId = path.split("/")[3];
+    for (const c of state.courses) {
+      for (const m of c.modules || []) {
+        m.lessons = (m.lessons || []).filter((l: any) => l.id !== lessonId);
+      }
+    }
+    saveDemoState(state);
+    return { ok: true } as T;
+  }
+
+  if (path === "/media/creator/upload" && method === "POST") {
+    return { asset: { publicUrl: "/images/course-ai-commerce.jpg" } } as T;
+  }
+
   return {} as T;
 }
 

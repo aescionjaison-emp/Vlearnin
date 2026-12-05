@@ -209,6 +209,9 @@ export function GlobalFooter({ forceShow = false }: { forceShow?: boolean }) {
                 <Link href="/student/login" className="hover:text-[#2463A6] transition-colors font-medium">
                   Student Portal
                 </Link>
+                <Link href="/creator/login" className="hover:text-[#2463A6] transition-colors font-medium">
+                  Creator Studio
+                </Link>
                 <Link href="/admin/login" className="hover:text-[#2463A6] transition-colors">
                   Admin Login
                 </Link>
