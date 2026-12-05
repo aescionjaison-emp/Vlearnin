@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import Image from "next/image";
 import { BookOpen, CheckCircle2, Clock, FileEdit, PlusCircle, Send, Users, Video } from "lucide-react";
 import { CreatorShell, CreatorStatusBadge } from "@/components/creator/CreatorShell";
@@ -138,7 +138,7 @@ export default function CreatorDashboardPage() {
                         <div className="p-5 space-y-1.5">
                           <h4 className="font-bold text-base text-[#10264A] line-clamp-1">{c.title}</h4>
                           <p className="text-xs text-[#526477]">
-                            {c.modules?.length || 0} modules · {c.durationHours} hours
+                            {c.modules?.length || 0} modules Â· {c.durationHours} hours
                           </p>
                         </div>
                       </div>
@@ -162,7 +162,7 @@ export default function CreatorDashboardPage() {
               <div className="px-6 py-4 border-b border-[#E1E6EC] flex items-center justify-between">
                 <h3 className="text-base font-bold text-[#10264A]">Recent Course Submissions</h3>
                 <a href="/creator/submissions/" className="text-xs font-semibold text-[#2463A6] hover:underline">
-                  Manage Submissions →
+                  Manage Submissions â†’
                 </a>
               </div>
               {submissions.length === 0 ? (
@@ -179,7 +179,7 @@ export default function CreatorDashboardPage() {
                           <CreatorStatusBadge status={sub.status} />
                         </div>
                         <p className="text-xs text-[#526477] mt-1">
-                          Version v{sub.versionNumber} · Submitted {new Date(sub.submittedAt).toLocaleDateString("en-IN")}
+                          Version v{sub.versionNumber} Â· Submitted {new Date(sub.submittedAt).toLocaleDateString("en-IN")}
                         </p>
                         {sub.adminSummary && (
                           <p className="text-xs text-[#B45309] mt-1 font-medium">
@@ -188,7 +188,7 @@ export default function CreatorDashboardPage() {
                         )}
                       </div>
                       <a href="/creator/submissions/" className="text-xs font-semibold text-[#2463A6] hover:underline">
-                        Open Review →
+                        Open Review â†’
                       </a>
                     </div>
                   ))}

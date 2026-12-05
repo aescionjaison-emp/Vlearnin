@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useScrollPopContainer } from "@/components/motion/ScrollPop";
 import { mergePublishedDemoCourses } from "@/lib/demo-store";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import {

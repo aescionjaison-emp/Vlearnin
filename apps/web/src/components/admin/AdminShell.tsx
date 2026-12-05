@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Award,

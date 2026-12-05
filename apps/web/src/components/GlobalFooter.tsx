@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import { usePathname } from "next/navigation";
 import { Mail, MapPin, Phone, Clock, Calendar } from "lucide-react";
 
@@ -48,7 +48,7 @@ export function GlobalFooter({ forceShow = false }: { forceShow?: boolean }) {
       <footer className="bg-[#F8FAFC] text-[#10264A] border-t border-[#E1E6EC] pb-20 md:pb-0">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 py-16">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
-            {/* Column 1 — Brand */}
+            {/* Column 1 â€” Brand */}
             <div className="space-y-4">
               <VlearninLogo variant="dark" />
               <EditableText
@@ -68,7 +68,7 @@ export function GlobalFooter({ forceShow = false }: { forceShow?: boolean }) {
               </div>
             </div>
 
-            {/* Column 2 — Programmes */}
+            {/* Column 2 â€” Programmes */}
             <div>
               <EditableText
                 as="h3"
@@ -110,7 +110,7 @@ export function GlobalFooter({ forceShow = false }: { forceShow?: boolean }) {
               </ul>
             </div>
 
-            {/* Column 3 — Institutional Links */}
+            {/* Column 3 â€” Institutional Links */}
             <div>
               <h3 className="mc-footer-heading text-[#10264A] mb-5">
                 Quick Links
@@ -149,7 +149,7 @@ export function GlobalFooter({ forceShow = false }: { forceShow?: boolean }) {
               </ul>
             </div>
 
-            {/* Column 4 — Contact */}
+            {/* Column 4 â€” Contact */}
             <div>
               <EditableText
                 as="h3"
@@ -201,7 +201,7 @@ export function GlobalFooter({ forceShow = false }: { forceShow?: boolean }) {
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[#526477]">
               <p>
-                © {currentYear}{" "}
+                Â© {currentYear}{" "}
                 <EditableText path="brand.legalName" value={content.brand.legalName} />.{" "}
                 <EditableText path="footer.copyrightSuffix" value={content.footer.copyrightSuffix} />
               </p>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import { Award, Download, ExternalLink, ShieldCheck } from "lucide-react";
 import { StudentShell, StudentStatusBadge } from "@/components/student/StudentShell";
 import { getApiUrl } from "@/lib/api";
@@ -55,7 +55,7 @@ export default function StudentCertificatesPage() {
                     <div>
                       <h3 className="text-lg font-bold text-[#10264A]">{cert.programmeTitle}</h3>
                       <p className="text-xs text-[#526477] mt-1">
-                        {cert.programmeDuration} · Grade: {cert.grade || "Merit"}
+                        {cert.programmeDuration} Â· Grade: {cert.grade || "Merit"}
                       </p>
                     </div>
                     <div className="text-xs text-[#526477] space-y-1 pt-2 border-t border-[#E1E6EC]">

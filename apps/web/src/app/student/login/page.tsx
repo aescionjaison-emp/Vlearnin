@@ -1,7 +1,7 @@
 "use client";
 
 import React, { Suspense, useState } from "react";
-import Link from "next/link";
+import Link, { withTrailingSlash } from "@/components/SafeLink";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Lock, Mail } from "lucide-react";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
@@ -28,13 +28,13 @@ function StudentLoginContent() {
     if (enrollSlug) {
       try {
         await enrollInCourse({ courseSlug: enrollSlug });
-        router.push("/student/courses");
+        window.location.assign("/student/courses/");
         return;
       } catch {
         // continue
       }
     }
-    router.push(redirectPath);
+    window.location.assign(withTrailingSlash(redirectPath));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -142,7 +142,7 @@ function StudentLoginContent() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                 className="w-full pl-10 pr-4 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm text-[#10264A]"
               />
             </div>
@@ -180,10 +180,10 @@ function StudentLoginContent() {
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[#10264A]">Demo Student Account</span>
-              <span className="text-[11px] font-semibold text-[#2463A6]">Sign in →</span>
+              <span className="text-[11px] font-semibold text-[#2463A6]">Sign in â†’</span>
             </div>
             <p className="text-[11px] font-mono text-[#526477] mt-0.5">
-              ID: student@vlearnin.com · Pass: Student@2026
+              ID: student@vlearnin.com Â· Pass: Student@2026
             </p>
           </button>
 
@@ -197,7 +197,7 @@ function StudentLoginContent() {
               }
               className="font-semibold text-[#2463A6] hover:underline"
             >
-              Create Student Account →
+              Create Student Account â†’
             </Link>
           </div>
         </div>

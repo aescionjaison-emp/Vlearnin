@@ -2,7 +2,7 @@
 
 import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import Image from "next/image";
 import {
   CheckCircle2,
@@ -352,7 +352,7 @@ function CoursePlayerContent() {
                                   : "bg-[#FFFBEB] text-[#B45309]"
                               }`}
                             >
-                              Score: {quizResult.score}% ({quizResult.correct}/{quizResult.total}) ·{" "}
+                              Score: {quizResult.score}% ({quizResult.correct}/{quizResult.total}) Â·{" "}
                               {quizResult.passed ? "PASSED" : "TRY AGAIN"}
                             </div>
                           )}
@@ -368,7 +368,7 @@ function CoursePlayerContent() {
                 <div className="px-5 py-4 border-b border-[#E1E6EC] bg-[#FAF9F6]">
                   <h3 className="text-sm font-bold text-[#10264A]">Course Curriculum</h3>
                   <p className="text-[11px] text-[#526477]">
-                    {modules.length} modules · {allLessons.length} lessons
+                    {modules.length} modules Â· {allLessons.length} lessons
                   </p>
                 </div>
                 <div className="divide-y divide-[#E1E6EC]">
@@ -386,7 +386,7 @@ function CoursePlayerContent() {
                               Module {m.moduleNumber}: {m.title}
                             </p>
                             <p className="text-[11px] text-[#526477]">
-                              {(m.lessons || []).length} lessons · {m.durationHours}h
+                              {(m.lessons || []).length} lessons Â· {m.durationHours}h
                             </p>
                           </div>
                           <ChevronDown
@@ -421,7 +421,7 @@ function CoursePlayerContent() {
                                   <div className="flex-1 min-w-0">
                                     <p className="truncate text-[#10264A]">{l.title}</p>
                                     <p className="text-[10px] text-[#718096]">
-                                      {l.lessonType} · {Math.max(1, Math.round((l.durationSeconds || 300) / 60))} min
+                                      {l.lessonType} Â· {Math.max(1, Math.round((l.durationSeconds || 300) / 60))} min
                                     </p>
                                   </div>
                                 </button>

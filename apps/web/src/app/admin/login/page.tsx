@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Lock, Mail, UserCheck } from "lucide-react";
 import { AuthSplitLayout } from "@/components/auth/AuthSplitLayout";
@@ -103,7 +103,7 @@ export default function AdminLoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                 className="w-full pl-10 pr-4 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm text-[#10264A]"
               />
             </div>
@@ -135,10 +135,10 @@ export default function AdminLoginPage() {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-[#10264A]">{acc.label}</span>
-                  <span className="text-[11px] font-semibold text-[#2463A6]">Sign in →</span>
+                  <span className="text-[11px] font-semibold text-[#2463A6]">Sign in â†’</span>
                 </div>
                 <p className="text-[11px] font-mono text-[#526477] mt-0.5">
-                  ID: {acc.email} · Pass: {acc.password}
+                  ID: {acc.email} Â· Pass: {acc.password}
                 </p>
                 <p className="text-[10px] text-[#718096] mt-0.5">{acc.desc}</p>
               </button>
@@ -147,7 +147,7 @@ export default function AdminLoginPage() {
           <div className="flex items-center justify-between text-xs text-[#526477] pt-1">
             <span>Are you a course creator?</span>
             <a href="/creator/login/" className="font-semibold text-[#2463A6] hover:underline">
-              Creator Login →
+              Creator Login â†’
             </a>
           </div>
         </div>

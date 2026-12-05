@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import { CheckCircle2, Eye, Save } from "lucide-react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { adminFetch } from "@/lib/admin-auth";

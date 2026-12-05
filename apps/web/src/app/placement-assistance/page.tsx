@@ -1,6 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import {
   Briefcase,
   CheckCircle2,
@@ -75,7 +75,7 @@ export default function PlacementAssistancePage() {
       <section className="bg-[#10264A] text-white py-14 lg:py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h1 className="type-page-title max-w-3xl">
-            Structured Placement Assistance — <span className="italic">From Classroom to Corporate</span>
+            Structured Placement Assistance â€” <span className="italic">From Classroom to Corporate</span>
           </h1>
           <p className="text-base sm:text-lg text-white/80 mt-3 max-w-2xl">
             Portfolio building, mock interviews, and direct employer connections.

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { AuthSplitLayout } from "@/components/auth/AuthSplitLayout";
 import { applyCreator } from "@/lib/creator-auth";
@@ -55,7 +55,7 @@ export default function CreatorApplyPage() {
             href="/creator/login"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2463A6] hover:underline"
           >
-            Back to Creator Login →
+            Back to Creator Login â†’
           </Link>
         </div>
       ) : (
@@ -147,7 +147,7 @@ export default function CreatorApplyPage() {
           <p className="text-center text-xs text-[#526477]">
             Already approved?{" "}
             <Link href="/creator/login" className="text-[#2463A6] font-semibold hover:underline">
-              Sign in →
+              Sign in â†’
             </Link>
           </p>
         </form>

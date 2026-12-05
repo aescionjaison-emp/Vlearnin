@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
@@ -66,7 +66,7 @@ export default function AdminVisualEditorPage() {
   useEffect(() => {
     getAdminSession().then((u) => {
       if (!u) {
-        router.replace("/admin/login");
+        window.location.replace("/admin/login/");
         return;
       }
       setAuthorized(true);
@@ -211,7 +211,7 @@ export default function AdminVisualEditorPage() {
             href="/admin/dashboard"
             className="px-3 py-1.5 rounded-lg border border-[#E1E6EC] text-xs font-semibold text-[#10264A] hover:bg-[#FAF9F6]"
           >
-            ← Exit Editor
+            â† Exit Editor
           </Link>
           <select
             value={activePage}

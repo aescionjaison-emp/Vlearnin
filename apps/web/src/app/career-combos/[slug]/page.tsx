@@ -1,6 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { CheckCircle2, Clock, Layers, ArrowRight } from "lucide-react";

@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import { ArrowRight } from "lucide-react";
 import { ScrollPop } from "@/components/motion/ScrollPop";
 import { useSiteContent } from "@/components/SiteContentProvider";
@@ -79,7 +79,7 @@ export function BrandIntroSection() {
                     <EditableDeleteButton
                       path="brandIntro.pillars"
                       index={idx}
-                      label="×"
+                      label="Ã—"
                       className="absolute top-2 right-0 px-1.5 py-0.5 text-[10px]"
                     />
                     <div className="flex items-center gap-2">
@@ -204,7 +204,7 @@ export function BrandIntroSection() {
                   <EditableDeleteButton
                     path="brandIntro.highlights"
                     index={idx}
-                    label="×"
+                    label="Ã—"
                     className="absolute top-0 right-0 px-1.5 py-0.5 text-[10px]"
                   />
                   <span className="mc-counter text-[#10264A] block">

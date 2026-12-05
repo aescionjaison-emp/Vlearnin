@@ -8,6 +8,18 @@
       "**/.*",
       "**/node_modules/**"
     ],
+    "redirects": [
+      {
+        "source": "/:path*/index.txt",
+        "destination": "/:path*/",
+        "type": 302
+      },
+      {
+        "source": "/index.txt",
+        "destination": "/",
+        "type": 302
+      }
+    ],
     "rewrites": [
       {
         "source": "/verify-certificate/**",

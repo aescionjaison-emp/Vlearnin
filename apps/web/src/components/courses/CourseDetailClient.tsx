@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
@@ -43,8 +43,8 @@ export function CourseDetailClient({
     try {
       const me = await getStudentMe();
       if (!me?.student) {
-        router.push(
-          `/student/login?redirect=${encodeURIComponent(`/courses/${course.slug}`)}&enroll=${encodeURIComponent(course.slug)}`,
+        window.location.assign(
+          `/student/login/?redirect=${encodeURIComponent(`/courses/${course.slug}/`)}&enroll=${encodeURIComponent(course.slug)}`,
         );
         return;
       }
@@ -151,7 +151,7 @@ export function CourseDetailClient({
                       href="/student/courses"
                       className="font-semibold underline whitespace-nowrap"
                     >
-                      View in Student Portal →
+                      View in Student Portal â†’
                     </Link>
                   )}
                 </div>
@@ -236,7 +236,7 @@ export function CourseDetailClient({
                       >
                         <div>
                           <span className="font-nav text-[11px] font-bold uppercase tracking-wider text-[#10264A]">
-                            Module {mod.moduleNumber} • {mod.durationHours} Hours
+                            Module {mod.moduleNumber} â€¢ {mod.durationHours} Hours
                           </span>
                           <h3 className="text-base sm:text-lg font-bold text-[#10264A] mt-0.5">
                             {mod.title}
@@ -315,7 +315,7 @@ export function CourseDetailClient({
             </div>
           </div>
 
-          {/* Right 4 Columns — Sticky Course Enquiry Card */}
+          {/* Right 4 Columns â€” Sticky Course Enquiry Card */}
           <aside className="lg:col-span-4">
             <div className="sticky top-24 border border-[#E1E6EC] bg-[#FAF9F6] p-6 space-y-5 shadow-md rounded-[15px]">
               <div className="border-b border-[#E1E6EC] pb-4">

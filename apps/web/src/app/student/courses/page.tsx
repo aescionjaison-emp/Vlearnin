@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import { Award, BookOpen, Calendar, CheckCircle2, UserCheck } from "lucide-react";
 import { StudentShell, StudentStatusBadge } from "@/components/student/StudentShell";
 import { studentFetch } from "@/lib/student-auth";
@@ -155,7 +155,7 @@ export default function StudentCoursesPage() {
                         href="/student/certificates"
                         className="text-xs font-bold text-[#15803D] underline"
                       >
-                        Download PDF →
+                        Download PDF â†’
                       </Link>
                     </div>
                   )}

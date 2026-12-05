@@ -1,7 +1,7 @@
 "use client";
 
 import React, { Suspense, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, GraduationCap, Lock, Mail, Phone, User } from "lucide-react";
 import { VlearninLogo } from "@/components/VlearninLogo";
@@ -32,13 +32,13 @@ function StudentRegisterContent() {
       if (enrollSlug) {
         try {
           await enrollInCourse({ courseSlug: enrollSlug });
-          router.push("/student/courses");
+          window.location.assign("/student/courses/");
           return;
         } catch {
           // continue
         }
       }
-      router.push("/student/dashboard");
+      window.location.assign("/student/dashboard/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed");
     } finally {
@@ -183,7 +183,7 @@ function StudentRegisterContent() {
           <div className="pt-3 border-t border-[#E1E6EC] flex items-center justify-between text-xs text-[#526477]">
             <span>Already registered?</span>
             <Link href="/student/login" className="font-semibold text-[#2463A6] hover:underline">
-              Sign in →
+              Sign in â†’
             </Link>
           </div>
         </div>

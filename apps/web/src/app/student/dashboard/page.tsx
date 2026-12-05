@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import Image from "next/image";
 import { Award, BookOpen, Calendar, CheckCircle2, Compass, PlayCircle } from "lucide-react";
 import { StudentShell, StudentStatusBadge } from "@/components/student/StudentShell";
@@ -72,13 +72,13 @@ export default function StudentDashboardPage() {
               <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
                 <div className="lg:col-span-7 p-6 sm:p-8 space-y-3">
                   <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 border border-[#C49A59]/50 text-[#C49A59] text-[11px] font-nav font-bold uppercase tracking-wider">
-                    {student.studentCode} · {student.qualification || "Certification Track"}
+                    {student.studentCode} Â· {student.qualification || "Certification Track"}
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-bold text-white">
                     Welcome back, {student.fullName}
                   </h2>
                   <p className="text-sm text-white/80 max-w-xl">
-                    {student.collegeName || "VLearnin Academy Learner"} · Stay consistent with your mentor-guided lessons and capstone evaluations.
+                    {student.collegeName || "VLearnin Academy Learner"} Â· Stay consistent with your mentor-guided lessons and capstone evaluations.
                   </p>
                   <div className="pt-2 flex flex-wrap gap-3">
                     {continueCourse && (
@@ -119,7 +119,7 @@ export default function StudentDashboardPage() {
                   <BookOpen className="w-4 h-4 text-[#2463A6]" />
                 </div>
                 <p className="text-2xl font-bold text-[#10264A] mt-2">
-                  {loading ? "—" : enrollments.length}
+                  {loading ? "â€”" : enrollments.length}
                 </p>
               </div>
               <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-5">
@@ -128,7 +128,7 @@ export default function StudentDashboardPage() {
                   <Calendar className="w-4 h-4 text-[#1D4ED8]" />
                 </div>
                 <p className="text-2xl font-bold text-[#10264A] mt-2">
-                  {loading ? "—" : activeCount}
+                  {loading ? "â€”" : activeCount}
                 </p>
               </div>
               <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-5">
@@ -137,7 +137,7 @@ export default function StudentDashboardPage() {
                   <CheckCircle2 className="w-4 h-4 text-[#15803D]" />
                 </div>
                 <p className="text-2xl font-bold text-[#10264A] mt-2">
-                  {loading ? "—" : completedCount}
+                  {loading ? "â€”" : completedCount}
                 </p>
               </div>
               <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-5">
@@ -146,7 +146,7 @@ export default function StudentDashboardPage() {
                   <Award className="w-4 h-4 text-[#C49A59]" />
                 </div>
                 <p className="text-2xl font-bold text-[#10264A] mt-2">
-                  {loading ? "—" : certificates.length}
+                  {loading ? "â€”" : certificates.length}
                 </p>
               </div>
             </div>
@@ -205,7 +205,7 @@ export default function StudentDashboardPage() {
                   My Learning ({enrollments.length})
                 </h3>
                 <a href="/student/courses/" className="text-xs font-semibold text-[#2463A6] hover:underline">
-                  View Full Schedule →
+                  View Full Schedule â†’
                 </a>
               </div>
               {enrollments.length === 0 ? (

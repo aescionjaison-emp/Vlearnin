@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { useLeadModal } from "@/components/LeadModalProvider";
 import { useSiteContent } from "@/components/SiteContentProvider";

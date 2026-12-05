@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
@@ -328,7 +328,7 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
 
             <div className="mt-6 pt-5 border-t border-[#E1E6EC] flex items-center justify-between">
               <p className="text-sm text-[#526477]">
-                All 7 standalone certifications run 30 hours (5 modules × 6 hours) with live capstone evaluation.
+                All 7 standalone certifications run 30 hours (5 modules Ã— 6 hours) with live capstone evaluation.
               </p>
               <div className="flex items-center gap-3">
                 <button
@@ -399,7 +399,7 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
                   href="/courses"
                   className="inline-block font-nav text-xs font-bold text-[#2463A6] uppercase pt-1"
                 >
-                  View All Programmes →
+                  View All Programmes â†’
                 </Link>
               </div>
             )}

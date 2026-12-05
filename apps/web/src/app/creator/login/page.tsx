@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Lock, Mail, Video } from "lucide-react";
 import { AuthSplitLayout } from "@/components/auth/AuthSplitLayout";
@@ -73,7 +73,7 @@ export default function CreatorLoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                 className="w-full pl-10 pr-4 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm"
               />
             </div>
@@ -112,17 +112,17 @@ export default function CreatorLoginPage() {
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[#10264A]">Demo Creator Account</span>
-              <span className="text-[11px] font-semibold text-[#2463A6]">Sign in →</span>
+              <span className="text-[11px] font-semibold text-[#2463A6]">Sign in â†’</span>
             </div>
             <p className="text-[11px] font-mono text-[#526477] mt-0.5">
-              ID: creator.demo@vlearnin.example · Pass: VLearnin-Creator!2026
+              ID: creator.demo@vlearnin.example Â· Pass: VLearnin-Creator!2026
             </p>
           </button>
 
           <div className="flex items-center justify-between text-xs text-[#526477]">
             <span>Want to teach with VLearnin?</span>
             <a href="/creator/apply/" className="font-semibold text-[#2463A6] hover:underline">
-              Apply as Creator →
+              Apply as Creator â†’
             </a>
           </div>
         </div>

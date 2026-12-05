@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/SafeLink";
 import Image from "next/image";
 import {
   Award,
@@ -43,14 +43,14 @@ export default function AdminDashboardPage() {
     },
     {
       title: "Course Management",
-      desc: `${m.publishedCourses ?? 0} published courses · ${m.totalBatches ?? 0} active batches.`,
+      desc: `${m.publishedCourses ?? 0} published courses Â· ${m.totalBatches ?? 0} active batches.`,
       href: "/admin/courses",
       cta: "Manage Courses",
       image: "/images/course-ai-commerce.jpg",
     },
     {
       title: "Student Management",
-      desc: `${m.totalStudents ?? 0} registered students · ${m.activeEnrollments ?? 0} enrollments.`,
+      desc: `${m.totalStudents ?? 0} registered students Â· ${m.activeEnrollments ?? 0} enrollments.`,
       href: "/admin/students",
       cta: "Manage Students",
       image: "/images/hero-2.jpg",
@@ -71,7 +71,7 @@ export default function AdminDashboardPage() {
     },
     {
       title: "Certificate Center",
-      desc: `${m.activeCertificates ?? 0} issued credentials · Visual Designer & bulk ZIP.`,
+      desc: `${m.activeCertificates ?? 0} issued credentials Â· Visual Designer & bulk ZIP.`,
       href: "/admin/certificates",
       cta: "Manage Certificates",
       image: "/images/course-investment-banking.jpg",
@@ -133,7 +133,7 @@ export default function AdminDashboardPage() {
                 <Users className="w-4 h-4 text-[#2463A6]" />
               </div>
               <p className="text-2xl font-bold text-[#10264A] mt-2">
-                {loading ? "—" : m.totalStudents ?? 0}
+                {loading ? "â€”" : m.totalStudents ?? 0}
               </p>
               <p className="text-[11px] text-[#15803D] mt-1 font-medium">
                 {m.activeStudents ?? 0} active accounts
@@ -146,7 +146,7 @@ export default function AdminDashboardPage() {
                 <BookOpen className="w-4 h-4 text-[#1D4ED8]" />
               </div>
               <p className="text-2xl font-bold text-[#10264A] mt-2">
-                {loading ? "—" : m.publishedCourses ?? 0}
+                {loading ? "â€”" : m.publishedCourses ?? 0}
               </p>
               <p className="text-[11px] text-[#526477] mt-1">
                 {m.totalBatches ?? 0} scheduled batches
@@ -159,7 +159,7 @@ export default function AdminDashboardPage() {
                 <GraduationCap className="w-4 h-4 text-[#C49A59]" />
               </div>
               <p className="text-2xl font-bold text-[#10264A] mt-2">
-                {loading ? "—" : m.activeEnrollments ?? 0}
+                {loading ? "â€”" : m.activeEnrollments ?? 0}
               </p>
               <p className="text-[11px] text-[#526477] mt-1">
                 {m.totalMentors ?? 0} active mentors
@@ -172,7 +172,7 @@ export default function AdminDashboardPage() {
                 <Award className="w-4 h-4 text-[#15803D]" />
               </div>
               <p className="text-2xl font-bold text-[#10264A] mt-2">
-                {loading ? "—" : m.activeCertificates ?? 0}
+                {loading ? "â€”" : m.activeCertificates ?? 0}
               </p>
               <p className="text-[11px] text-[#B45309] mt-1 font-medium">
                 {m.pendingEnquiries ?? 0} pending enquiries
@@ -205,7 +205,7 @@ export default function AdminDashboardPage() {
                       href={`${card.href.replace(/\/$/, "")}/`}
                       className="w-full py-2.5 rounded-[10px] bg-[#F1F6FB] hover:bg-[#17324D] text-[#10264A] hover:text-white text-xs font-semibold flex items-center justify-center transition-colors"
                     >
-                      {card.cta} →
+                      {card.cta} â†’
                     </a>
                   </div>
                 </div>
@@ -222,7 +222,7 @@ export default function AdminDashboardPage() {
                   <span>Course Enrollment Distribution</span>
                 </h2>
                 <a href="/admin/courses/" className="text-xs font-semibold text-[#2463A6] hover:underline">
-                  View Courses →
+                  View Courses â†’
                 </a>
               </div>
               {popularity.length === 0 ? (
