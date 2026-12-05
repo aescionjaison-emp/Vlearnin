@@ -87,7 +87,7 @@ export function AdminShell({
   useEffect(() => {
     getAdminSession().then((user) => {
       if (!user) {
-        router.replace("/admin/login");
+        window.location.replace("/admin/login/");
         return;
       }
       setAdmin(user);
@@ -101,7 +101,7 @@ export function AdminShell({
 
   const handleLogout = async () => {
     await logoutAdmin();
-    router.push("/admin/login");
+    window.location.assign("/admin/login/");
   };
 
   const markAllRead = async () => {

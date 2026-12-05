@@ -20,7 +20,7 @@ export default function CreatorLoginPage() {
     setError("");
     try {
       await loginCreator(email, password);
-      router.push("/creator/dashboard");
+      window.location.assign("/creator/dashboard/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Invalid creator credentials");
     } finally {
@@ -101,7 +101,7 @@ export default function CreatorLoginPage() {
               setError("");
               try {
                 await loginCreator("creator.demo@vlearnin.example", "VLearnin-Creator!2026");
-                router.push("/creator/dashboard");
+                window.location.assign("/creator/dashboard/");
               } catch (err) {
                 setError(err instanceof Error ? err.message : "Demo login failed");
               } finally {
@@ -121,9 +121,9 @@ export default function CreatorLoginPage() {
 
           <div className="flex items-center justify-between text-xs text-[#526477]">
             <span>Want to teach with VLearnin?</span>
-            <Link href="/creator/apply" className="font-semibold text-[#2463A6] hover:underline">
+            <a href="/creator/apply/" className="font-semibold text-[#2463A6] hover:underline">
               Apply as Creator →
-            </Link>
+            </a>
           </div>
         </div>
       </div>

@@ -99,18 +99,18 @@ export default function AdminDashboardPage() {
                   Manage your educational platform, live website pages, creator submissions, student cohorts, and verified credentials from one workspace.
                 </p>
                 <div className="pt-2 flex flex-wrap gap-3">
-                  <Link
-                    href="/admin/visual-editor"
+                  <a
+                    href="/admin/visual-editor/"
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] bg-[#C49A59] hover:bg-[#b58b4b] text-[#10264A] text-xs font-bold uppercase tracking-wider"
                   >
                     Open Live Visual Editor
-                  </Link>
-                  <Link
-                    href="/admin/approvals"
+                  </a>
+                  <a
+                    href="/admin/approvals/"
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] bg-white/10 hover:bg-white/20 text-white text-xs font-semibold uppercase tracking-wider border border-white/20"
                   >
                     Course Approvals
-                  </Link>
+                  </a>
                 </div>
               </div>
               <div className="hidden lg:block lg:col-span-5 relative h-56">
@@ -201,12 +201,12 @@ export default function AdminDashboardPage() {
                     </div>
                   </div>
                   <div className="px-5 pb-5">
-                    <Link
-                      href={card.href}
+                    <a
+                      href={`${card.href.replace(/\/$/, "")}/`}
                       className="w-full py-2.5 rounded-[10px] bg-[#F1F6FB] hover:bg-[#17324D] text-[#10264A] hover:text-white text-xs font-semibold flex items-center justify-center transition-colors"
                     >
                       {card.cta} →
-                    </Link>
+                    </a>
                   </div>
                 </div>
               ))}
@@ -221,9 +221,9 @@ export default function AdminDashboardPage() {
                   <TrendingUp className="w-4 h-4 text-[#2463A6]" />
                   <span>Course Enrollment Distribution</span>
                 </h2>
-                <Link href="/admin/courses" className="text-xs font-semibold text-[#2463A6] hover:underline">
+                <a href="/admin/courses/" className="text-xs font-semibold text-[#2463A6] hover:underline">
                   View Courses →
-                </Link>
+                </a>
               </div>
               {popularity.length === 0 ? (
                 <p className="text-sm text-[#526477] py-6">No enrollment data recorded yet.</p>

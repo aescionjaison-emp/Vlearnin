@@ -35,7 +35,7 @@ export default function AdminLoginPage() {
     setError("");
     try {
       await loginAdminPassword(email, password);
-      router.push("/admin/dashboard");
+      window.location.assign("/admin/dashboard/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Invalid email or password");
     } finally {
@@ -50,7 +50,7 @@ export default function AdminLoginPage() {
     setError("");
     try {
       await loginAdminPassword(accEmail, accPassword);
-      router.push("/admin/dashboard");
+      window.location.assign("/admin/dashboard/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign-in failed");
     } finally {
@@ -146,9 +146,9 @@ export default function AdminLoginPage() {
           </div>
           <div className="flex items-center justify-between text-xs text-[#526477] pt-1">
             <span>Are you a course creator?</span>
-            <Link href="/creator/login" className="font-semibold text-[#2463A6] hover:underline">
+            <a href="/creator/login/" className="font-semibold text-[#2463A6] hover:underline">
               Creator Login →
-            </Link>
+            </a>
           </div>
         </div>
       </div>

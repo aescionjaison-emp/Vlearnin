@@ -74,7 +74,7 @@ export function StudentShell({
   const loadMe = async () => {
     const me = await getStudentMe();
     if (!me?.student) {
-      router.replace(`/student/login?redirect=${encodeURIComponent(pathname || "/student/dashboard")}`);
+      window.location.replace(`/student/login/?redirect=${encodeURIComponent(pathname || "/student/dashboard/")}`);
       return;
     }
     setStudent(me.student);
@@ -112,7 +112,7 @@ export function StudentShell({
 
   const handleLogout = async () => {
     await logoutStudent();
-    router.push("/student/login");
+    window.location.assign("/student/login/");
   };
 
   if (loading || !student) {

@@ -34,20 +34,20 @@ export default function CreatorDashboardPage() {
                     Build high-impact practical modules, upload lesson videos, and collaborate with the VLearnin Academic Board.
                   </p>
                   <div className="pt-2 flex flex-wrap gap-3">
-                    <Link
-                      href="/creator/courses"
+                    <a
+                      href="/creator/courses/"
                       className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] bg-[#C49A59] hover:bg-[#b58b4b] text-[#10264A] text-xs font-bold uppercase tracking-wider"
                     >
                       <PlusCircle className="w-4 h-4" />
                       <span>Create / Edit Course</span>
-                    </Link>
-                    <Link
-                      href="/creator/submissions"
+                    </a>
+                    <a
+                      href="/creator/submissions/"
                       className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] bg-white/10 hover:bg-white/20 text-white text-xs font-semibold uppercase tracking-wider border border-white/20"
                     >
                       <Send className="w-4 h-4 text-[#C49A59]" />
                       <span>View Submissions</span>
-                    </Link>
+                    </a>
                   </div>
                 </div>
                 <div className="hidden lg:block lg:col-span-5 relative h-56">
@@ -108,13 +108,13 @@ export default function CreatorDashboardPage() {
               {drafts.length === 0 ? (
                 <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-8 text-center space-y-3">
                   <p className="text-sm text-[#526477]">No unfinished drafts right now.</p>
-                  <Link
-                    href="/creator/courses"
+                  <a
+                    href="/creator/courses/"
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] bg-[#17324D] text-white text-xs font-semibold"
                   >
                     <PlusCircle className="w-4 h-4 text-[#C49A59]" />
                     <span>Start a New Course</span>
-                  </Link>
+                  </a>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -143,13 +143,13 @@ export default function CreatorDashboardPage() {
                         </div>
                       </div>
                       <div className="px-5 pb-5">
-                        <Link
-                          href="/creator/courses"
+                        <a
+                          href="/creator/courses/"
                           className="w-full py-2.5 rounded-[10px] bg-[#F1F6FB] hover:bg-[#2463A6] text-[#10264A] hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
                         >
                           <FileEdit className="w-4 h-4" />
                           <span>Continue Editing</span>
-                        </Link>
+                        </a>
                       </div>
                     </div>
                   ))}
@@ -161,9 +161,9 @@ export default function CreatorDashboardPage() {
             <div className="bg-white border border-[#E1E6EC] rounded-[16px] overflow-hidden">
               <div className="px-6 py-4 border-b border-[#E1E6EC] flex items-center justify-between">
                 <h3 className="text-base font-bold text-[#10264A]">Recent Course Submissions</h3>
-                <Link href="/creator/submissions" className="text-xs font-semibold text-[#2463A6] hover:underline">
+                <a href="/creator/submissions/" className="text-xs font-semibold text-[#2463A6] hover:underline">
                   Manage Submissions →
-                </Link>
+                </a>
               </div>
               {submissions.length === 0 ? (
                 <p className="p-6 text-sm text-[#526477]">
@@ -187,9 +187,9 @@ export default function CreatorDashboardPage() {
                           </p>
                         )}
                       </div>
-                      <Link href="/creator/submissions" className="text-xs font-semibold text-[#2463A6] hover:underline">
+                      <a href="/creator/submissions/" className="text-xs font-semibold text-[#2463A6] hover:underline">
                         Open Review →
-                      </Link>
+                      </a>
                     </div>
                   ))}
                 </div>

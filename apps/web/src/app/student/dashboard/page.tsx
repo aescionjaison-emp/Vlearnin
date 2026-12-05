@@ -82,21 +82,21 @@ export default function StudentDashboardPage() {
                   </p>
                   <div className="pt-2 flex flex-wrap gap-3">
                     {continueCourse && (
-                      <Link
-                        href={`/student/learn?course=${encodeURIComponent(continueCourse.course?.slug || continueCourse.courseId)}`}
+                      <a
+                        href={`/student/learn/?course=${encodeURIComponent(continueCourse.course?.slug || continueCourse.courseId)}`}
                         className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] bg-[#C49A59] hover:bg-[#b58b4b] text-[#10264A] text-xs font-bold uppercase tracking-wider"
                       >
                         <PlayCircle className="w-4 h-4" />
                         <span>Resume Learning</span>
-                      </Link>
+                      </a>
                     )}
-                    <Link
-                      href="/courses"
+                    <a
+                      href="/courses/"
                       className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] bg-white/10 hover:bg-white/20 text-white text-xs font-semibold uppercase tracking-wider border border-white/20"
                     >
                       <Compass className="w-4 h-4 text-[#C49A59]" />
                       <span>Explore Courses</span>
-                    </Link>
+                    </a>
                   </div>
                 </div>
                 <div className="hidden lg:block lg:col-span-5 relative h-60">
@@ -186,13 +186,13 @@ export default function StudentDashboardPage() {
                   </div>
                   <div className="flex items-center gap-4 shrink-0">
                     <ProgressRing percent={continueCourse.status === "COMPLETED" ? 100 : 40} />
-                    <Link
-                      href={`/student/learn?course=${encodeURIComponent(continueCourse.course?.slug || continueCourse.courseId)}`}
+                    <a
+                      href={`/student/learn/?course=${encodeURIComponent(continueCourse.course?.slug || continueCourse.courseId)}`}
                       className="inline-flex items-center gap-2 px-5 py-3 rounded-[12px] bg-[#17324D] hover:bg-[#10264A] text-white text-xs font-semibold"
                     >
                       <PlayCircle className="w-4 h-4 text-[#C49A59]" />
                       <span>Continue Learning</span>
-                    </Link>
+                    </a>
                   </div>
                 </div>
               </div>
@@ -204,19 +204,19 @@ export default function StudentDashboardPage() {
                 <h3 className="text-sm font-nav font-bold uppercase tracking-wider text-[#526477]">
                   My Learning ({enrollments.length})
                 </h3>
-                <Link href="/student/courses" className="text-xs font-semibold text-[#2463A6] hover:underline">
+                <a href="/student/courses/" className="text-xs font-semibold text-[#2463A6] hover:underline">
                   View Full Schedule →
-                </Link>
+                </a>
               </div>
               {enrollments.length === 0 ? (
                 <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-10 text-center space-y-3">
                   <p className="text-sm text-[#526477]">You haven&apos;t enrolled in any courses yet.</p>
-                  <Link
-                    href="/courses"
+                  <a
+                    href="/courses/"
                     className="inline-flex items-center px-5 py-2.5 rounded-[12px] bg-[#17324D] text-white text-xs font-semibold"
                   >
                     Explore Programmes
-                  </Link>
+                  </a>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -260,13 +260,13 @@ export default function StudentDashboardPage() {
                           </div>
                         </div>
                         <div className="px-5 pb-5">
-                          <Link
-                            href={`/student/learn?course=${encodeURIComponent(e.course?.slug || e.courseId)}`}
+                          <a
+                            href={`/student/learn/?course=${encodeURIComponent(e.course?.slug || e.courseId)}`}
                             className="w-full py-2.5 rounded-[10px] bg-[#F1F6FB] hover:bg-[#2463A6] text-[#10264A] hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
                           >
                             <PlayCircle className="w-4 h-4" />
                             <span>Open Course Player</span>
-                          </Link>
+                          </a>
                         </div>
                       </div>
                     );

@@ -60,7 +60,7 @@ export function CreatorShell({
     try {
       const res = await creatorFetch("/creator/dashboard");
       if (!res?.creator) {
-        router.replace("/creator/login");
+        window.location.replace("/creator/login/");
         return;
       }
       setData(res);
@@ -77,7 +77,7 @@ export function CreatorShell({
 
   const handleLogout = async () => {
     await logoutCreator();
-    router.push("/creator/login");
+    window.location.assign("/creator/login/");
   };
 
   if (loading || !data?.creator) {

@@ -9,7 +9,7 @@ export default function AdminIndexPage() {
 
   useEffect(() => {
     getAdminSession().then((session) => {
-      router.replace(session ? "/admin/dashboard" : "/admin/login");
+      window.location.replace(session ? "/admin/dashboard/" : "/admin/login/");
     });
   }, [router]);
 

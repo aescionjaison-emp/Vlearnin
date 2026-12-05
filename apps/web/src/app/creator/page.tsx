@@ -10,10 +10,10 @@ export default function CreatorIndexPage() {
   useEffect(() => {
     creatorFetch("/creator/me")
       .then((res) => {
-        router.replace(res?.creator ? "/creator/dashboard" : "/creator/login");
+        window.location.replace(res?.creator ? "/creator/dashboard/" : "/creator/login/");
       })
       .catch(() => {
-        router.replace("/creator/login");
+        window.location.replace("/creator/login/");
       });
   }, [router]);
 

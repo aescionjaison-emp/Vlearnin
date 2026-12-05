@@ -9,7 +9,7 @@ export default function StudentIndexPage() {
 
   useEffect(() => {
     getStudentMe().then((me) => {
-      router.replace(me?.student ? "/student/dashboard" : "/student/login");
+      window.location.replace(me?.student ? "/student/dashboard/" : "/student/login/");
     });
   }, [router]);
 
