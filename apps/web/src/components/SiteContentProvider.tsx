@@ -116,7 +116,7 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
     const getDomSelector = (el: HTMLElement): string => {
       const parts: string[] = [];
       let cur: HTMLElement | null = el;
-      while (cur && cur !== document.body && parts.length < 8) {
+      while (cur && cur !== document.body) {
         const tag = cur.tagName.toLowerCase();
         if (cur.id) {
           parts.unshift(`${tag}#${cur.id}`);
@@ -131,7 +131,7 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
         parts.unshift(`${tag}:nth-of-type(${idx})`);
         cur = cur.parentElement;
       }
-      return parts.join(" > ");
+      return cur === document.body ? `body > ${parts.join(" > ")}` : parts.join(" > ");
     };
 
     const onMouseOver = (e: MouseEvent) => {

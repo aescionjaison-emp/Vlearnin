@@ -615,7 +615,17 @@ export async function loadRemoteSiteContent(): Promise<SiteContent | null> {
     const db = getFirestore(firebaseApp);
     const snap = await getDoc(doc(db, FIRESTORE_COLLECTION, FIRESTORE_DOC));
     if (!snap.exists()) return null;
-    const data = snap.data() as Partial<SiteContent>;
+    const data = snap.data() as Partial<SiteContent> & { updatedAt?: string };
+    const localRaw = window.localStorage.getItem(STORAGE_KEY);
+    if (localRaw) {
+      const localParsed = JSON.parse(localRaw) as Partial<SiteContent> & { updatedAt?: string };
+      if (
+        localParsed.updatedAt &&
+        (!data.updatedAt || new Date(localParsed.updatedAt).getTime() > new Date(data.updatedAt).getTime())
+      ) {
+        return mergeSiteContent(DEFAULT_SITE_CONTENT, localParsed);
+      }
+    }
     const merged = mergeSiteContent(DEFAULT_SITE_CONTENT, data);
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
     return merged;
@@ -625,16 +635,14 @@ export async function loadRemoteSiteContent(): Promise<SiteContent | null> {
 }
 
 export async function persistSiteContent(content: SiteContent): Promise<{ remoteSynced: boolean }> {
+  const stamped = { ...content, updatedAt: new Date().toISOString() };
   if (typeof window !== "undefined") {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(content));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stamped));
     window.dispatchEvent(new CustomEvent("vlearnin:content-updated"));
   }
   try {
     const db = getFirestore(firebaseApp);
-    await setDoc(doc(db, FIRESTORE_COLLECTION, FIRESTORE_DOC), {
-      ...content,
-      updatedAt: new Date().toISOString(),
-    });
+    await setDoc(doc(db, FIRESTORE_COLLECTION, FIRESTORE_DOC), stamped);
     return { remoteSynced: true };
   } catch {
     return { remoteSynced: false };
