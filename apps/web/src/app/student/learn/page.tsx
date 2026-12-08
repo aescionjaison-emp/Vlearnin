@@ -27,6 +27,7 @@ function CoursePlayerContent() {
   const [enrollments, setEnrollments] = useState<any[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
   const [learning, setLearning] = useState<any>(null);
+  const [paymentLockError, setPaymentLockError] = useState<string>("");
   const [activeLesson, setActiveLesson] = useState<any>(null);
   const [openModuleId, setOpenModuleId] = useState<string>("");
   const [tab, setTab] = useState<"lesson" | "assignments" | "quizzes">("lesson");
@@ -55,6 +56,7 @@ function CoursePlayerContent() {
 
   const loadLearning = async (courseId: string) => {
     if (!courseId) return;
+    setPaymentLockError("");
     try {
       const data = await studentFetch(`/student/learning/${courseId}`);
       setLearning(data);
@@ -69,8 +71,13 @@ function CoursePlayerContent() {
           ? prev
           : lessonsInCourse[0] || null,
       );
-    } catch {
-      // ignore
+    } catch (err) {
+      setLearning(null);
+      setPaymentLockError(
+        err instanceof Error
+          ? err.message
+          : "Fee payment is required before opening this course.",
+      );
     }
   };
 
@@ -209,6 +216,19 @@ function CoursePlayerContent() {
                 </div>
 
                 {/* Video / Lesson Viewport */}
+                {paymentLockError ? (
+                  <div className="bg-white border-2 border-[#C49A59] rounded-[16px] p-8 text-center space-y-4">
+                    <Lock className="w-10 h-10 text-[#C49A59] mx-auto" />
+                    <h3 className="text-lg font-bold text-[#10264A]">Course Locked — Fee Payment Required</h3>
+                    <p className="text-sm text-[#526477] max-w-md mx-auto">{paymentLockError}</p>
+                    <Link
+                      href="/student/courses"
+                      className="inline-flex items-center px-5 py-2.5 rounded-[10px] bg-[#17324D] text-white text-xs font-bold"
+                    >
+                      Go to My Courses &amp; Pay Fee →
+                    </Link>
+                  </div>
+                ) : (
                 <div className="bg-[#10264A] rounded-[16px] overflow-hidden border border-[#17324D] shadow-sm">
                   {activeLesson?.videoUrl ? (
                     <SmartVideo
@@ -258,6 +278,7 @@ function CoursePlayerContent() {
                     </div>
                   )}
                 </div>
+                )}
 
                 {/* Controls Bar */}
                 {activeLesson && (

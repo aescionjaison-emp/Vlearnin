@@ -1107,6 +1107,19 @@ export function handleDemoStudentRequest<T = any>(
     const list = state.certificates.filter((c) => c.studentId === currentStudent?.id);
     return { certificates: list } as T;
   }
+  if (path.startsWith("/student/enrollments/") && path.endsWith("/pay") && method === "POST") {
+    if (!currentStudent) throw new Error("Student authentication required");
+    const enrId = path.split("/")[3];
+    const enr = state.enrollments.find(
+      (e) => e.id === enrId && e.studentId === currentStudent.id,
+    );
+    if (!enr) throw new Error("Enrollment record not found.");
+    enr.paymentStatus = "VERIFIED";
+    enr.status = "ACTIVE";
+    enr.enrolledAt = new Date().toISOString();
+    saveDemoState(state);
+    return { enrollment: enr, message: "Fee payment verified! Course is now unlocked." } as T;
+  }
   if (path.startsWith("/student/learning/")) {
     const courseId = path.split("/")[3];
     const enr = state.enrollments.find(
@@ -1115,8 +1128,14 @@ export function handleDemoStudentRequest<T = any>(
         (e.courseId === courseId ||
           state.courses.find((c) => c.id === e.courseId)?.slug === courseId),
     );
+    if (!enr) {
+      throw new Error("Please enroll and complete fee payment to open this course.");
+    }
+    if (enr.paymentStatus === "PENDING") {
+      throw new Error("Fee payment is pending. Complete your course fee payment to unlock lessons and videos.");
+    }
     const course =
-      state.courses.find((c) => c.id === enr?.courseId) || state.courses[0];
+      state.courses.find((c) => c.id === enr.courseId) || state.courses[0];
     const modules = (course.modules || []).map((m: any) => ({
       ...m,
       lessons:

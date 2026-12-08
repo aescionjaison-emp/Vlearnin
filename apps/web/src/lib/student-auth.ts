@@ -158,6 +158,8 @@ export async function enrollInCourse(input: {
   courseSlug?: string;
   batchId?: string;
   notes?: string;
+  discountCode?: string;
+  paymentVerified?: boolean;
 }) {
   return studentFetch("/student/enroll", {
     method: "POST",

@@ -19,6 +19,7 @@ export default function StudentCoursesPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [enrollingSlug, setEnrollingSlug] = useState<string | null>(null);
+  const [payingId, setPayingId] = useState<string | null>(null);
   const [enrollNotice, setEnrollNotice] = useState("");
 
   const loadCoursesData = async () => {
@@ -45,17 +46,39 @@ export default function StudentCoursesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleEnrollPublished = async (courseSlug: string) => {
-    setEnrollingSlug(courseSlug);
+  const handleEnrollPublished = async (course: any) => {
+    const fee = Number(course.feeAmount ?? 5000);
+    if (fee > 0 && !course.__isDemoCustom) {
+      window.location.assign(`/courses/${encodeURIComponent(course.slug)}/?enroll=1`);
+      return;
+    }
+    setEnrollingSlug(course.slug);
     setEnrollNotice("");
     try {
-      const res = await enrollInCourse({ courseSlug });
+      const res = await enrollInCourse({ courseSlug: course.slug, paymentVerified: fee === 0 });
       setEnrollNotice(res.message || "Enrolled successfully! Open the Course Player to watch lessons.");
       await loadCoursesData();
     } catch (err) {
       setEnrollNotice(err instanceof Error ? err.message : "Could not enroll.");
     } finally {
       setEnrollingSlug(null);
+    }
+  };
+
+  const handlePayEnrollmentFee = async (enrollmentId: string) => {
+    setPayingId(enrollmentId);
+    setEnrollNotice("");
+    try {
+      const res = await studentFetch<{ message?: string }>(
+        `/student/enrollments/${enrollmentId}/pay`,
+        { method: "POST" },
+      );
+      setEnrollNotice(res.message || "Payment verified! Course unlocked.");
+      await loadCoursesData();
+    } catch (err) {
+      setEnrollNotice(err instanceof Error ? err.message : "Payment verification failed.");
+    } finally {
+      setPayingId(null);
     }
   };
 
@@ -154,13 +177,28 @@ export default function StudentCoursesPage() {
                       </div>
                       <div className="flex items-center gap-2.5">
                         <StudentStatusBadge status={selected.status} />
-                        <Link
-                          href={`/student/learn/?course=${encodeURIComponent(selected.course?.slug || selected.courseId)}`}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#C49A59] hover:bg-[#b58b49] text-[#10264A] text-xs font-bold"
-                        >
-                          <PlayCircle className="w-4 h-4" />
-                          <span>Open Course Player</span>
-                        </Link>
+                        {selected.paymentStatus === "PENDING" ? (
+                          <button
+                            type="button"
+                            disabled={payingId === selected.id}
+                            onClick={() => handlePayEnrollmentFee(selected.id)}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#C49A59] hover:bg-[#b58b49] text-[#10264A] text-xs font-bold cursor-pointer disabled:opacity-60"
+                          >
+                            <span>
+                              {payingId === selected.id
+                                ? "Verifying Fee..."
+                                : `Pay ₹${Number(selected.finalFee ?? selected.originalFee ?? 5000).toLocaleString("en-IN")} & Unlock Course`}
+                            </span>
+                          </button>
+                        ) : (
+                          <Link
+                            href={`/student/learn/?course=${encodeURIComponent(selected.course?.slug || selected.courseId)}`}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#C49A59] hover:bg-[#b58b49] text-[#10264A] text-xs font-bold"
+                          >
+                            <PlayCircle className="w-4 h-4" />
+                            <span>Open Course Player</span>
+                          </Link>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -312,10 +350,14 @@ export default function StudentCoursesPage() {
                         <button
                           type="button"
                           disabled={enrollingSlug === c.slug}
-                          onClick={() => handleEnrollPublished(c.slug)}
+                          onClick={() => handleEnrollPublished(c)}
                           className="w-full py-2.5 rounded-[10px] bg-[#17324D] hover:bg-[#10264A] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
                         >
-                          {enrollingSlug === c.slug ? "Enrolling..." : "Enroll & Unlock Videos"}
+                          {enrollingSlug === c.slug
+                            ? "Enrolling..."
+                            : Number(c.feeAmount ?? 5000) > 0
+                              ? `Pay Fee (₹${Number(c.feeAmount ?? 5000).toLocaleString("en-IN")}) & Enroll`
+                              : "Enroll & Unlock Videos"}
                         </button>
                       </div>
                     </div>
