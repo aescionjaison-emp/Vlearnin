@@ -123,16 +123,16 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
         {/* Right Two-Tier Navigation Stack */}
         <div className="flex-1 flex flex-col min-w-0">
           {/* Tier 1: Institutional Navy Utility Bar (#17324D) */}
-          <div className="relative bg-[#17324D] text-white h-10 flex items-center justify-between pl-10 pr-8 text-[13px] font-nav">
+          <div className="relative bg-[#17324D] text-white h-10 flex items-center justify-between gap-3 pl-8 pr-5 2xl:pl-10 2xl:pr-8 text-[12px] 2xl:text-[13px] font-nav whitespace-nowrap">
             <div
               aria-hidden="true"
               className="absolute left-0 top-0 bottom-0 w-7 bg-white"
               style={{ clipPath: "polygon(0 0, 100% 0, 0 100%)" }}
             />
 
-            <div className="flex items-center gap-4 text-white/90">
+            <div className="flex items-center gap-2.5 2xl:gap-4 text-white/90 shrink-0">
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-[#C49A59]" />
+                <MapPin className="w-3.5 h-3.5 text-[#C49A59] shrink-0" />
                 <span>{BRAND.shortLocation}</span>
               </span>
               <span className="text-white/30">|</span>
@@ -140,12 +140,12 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
                 href={BRAND.phoneHref}
                 className="inline-flex items-center gap-1.5 hover:text-[#C49A59] transition-colors font-medium"
               >
-                <Phone className="w-3.5 h-3.5 text-[#C49A59]" />
+                <Phone className="w-3.5 h-3.5 text-[#C49A59] shrink-0" />
                 <span>{BRAND.phoneDisplay}</span>
               </a>
             </div>
 
-            <nav aria-label="Institutional Utility Links" className="flex items-center gap-4 text-white/90">
+            <nav aria-label="Institutional Utility Links" className="flex items-center gap-2.5 2xl:gap-4 text-white/90 shrink-0">
               <Link href="/contact" className="hover:text-[#C49A59] transition-colors">
                 Student Enquiries
               </Link>
@@ -154,7 +154,7 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
                 href="/academic-partnerships"
                 className="hover:text-[#C49A59] transition-colors inline-flex items-center gap-1"
               >
-                <Building2 className="w-3.5 h-3.5 text-[#C49A59]" />
+                <Building2 className="w-3.5 h-3.5 text-[#C49A59] shrink-0" />
                 <span>Academic Partnerships</span>
               </Link>
               <span className="text-white/25">|</span>
@@ -162,7 +162,7 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
                 href="/verify-certificate"
                 className="hover:text-[#C49A59] transition-colors inline-flex items-center gap-1"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-[#C49A59]" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#C49A59] shrink-0" />
                 <span>Verify Certificate</span>
               </Link>
               <span className="text-white/25">|</span>
@@ -170,12 +170,12 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
                 href="/hire-from-vlearnin"
                 className="hover:text-[#C49A59] transition-colors inline-flex items-center gap-1"
               >
-                <Briefcase className="w-3.5 h-3.5 text-[#C49A59]" />
+                <Briefcase className="w-3.5 h-3.5 text-[#C49A59] shrink-0" />
                 <span>Hire From VLearnin</span>
               </Link>
               <span className="text-white/25">|</span>
               {loggedInStudentName ? (
-                <span className="inline-flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5">
                   <Link
                     href="/student/dashboard"
                     className="hover:text-[#C49A59] transition-colors font-semibold text-[#C49A59]"
