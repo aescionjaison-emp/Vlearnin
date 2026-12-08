@@ -339,25 +339,13 @@ export function HomeCatalogSections({
                     </div>
                   </div>
 
-                  <div className="px-6 pb-6 pt-3 border-t border-[#E1E6EC] grid grid-cols-2 gap-3">
+                  <div className="px-6 pb-6 pt-3 border-t border-[#E1E6EC]">
                     <Link
                       href={`/courses/${course.slug}`}
-                      className="btn-outline-navy py-2.5 text-xs text-center"
+                      className="btn-primary-amber py-2.5 text-xs text-center block w-full"
                     >
-                      View Programme
+                      Register for Course
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        openDemoModal({
-                          preselectedProgramme: course.title,
-                          sourcePage: "homepage-programme-grid",
-                        })
-                      }
-                      className="btn-primary-amber py-2.5 text-xs cursor-pointer"
-                    >
-                      Enquire Now
-                    </button>
                   </div>
                 </article>
               );

@@ -97,21 +97,12 @@ export function CoursesCatalogClient({
               evaluated capstone project.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => openDemoModal({ sourcePage: "/courses" })}
+              <a
+                href="#courses-catalog-grid"
                 className="btn-primary-amber px-6 py-3 text-xs sm:text-sm uppercase tracking-wider cursor-pointer"
               >
-                Book Free Demo Class
-              </button>
-              <button
-                type="button"
-                onClick={() => openBrochureModal({ brochureType: "complete" })}
-                className="btn-outline-navy px-6 py-3 text-xs sm:text-sm uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
-              >
-                <Download className="w-4 h-4" />
-                Download Brochure
-              </button>
+                Register for Course
+              </a>
             </div>
           </div>
 
@@ -175,7 +166,7 @@ export function CoursesCatalogClient({
       <section className="py-16">
         <div ref={catalogRef} className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 space-y-16">
           {activeTab !== "combos" && (
-            <div>
+            <div id="courses-catalog-grid">
               <h2 className="text-2xl sm:text-3xl font-bold text-[#10264A] mb-6">
                 Standalone Certification Programmes ({filteredCourses.length})
               </h2>
@@ -230,35 +221,23 @@ export function CoursesCatalogClient({
                           </p>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3 pt-4 border-t border-[#E1E6EC]">
+                        <div className="pt-4 border-t border-[#E1E6EC]">
                           {(course as any).__isDemoCustom ? (
                             <button
                               type="button"
                               onClick={() => setCustomDetailCourse(course)}
-                              className="btn-navy py-2.5 text-xs text-center cursor-pointer"
+                              className="btn-primary-amber w-full py-2.5 text-xs text-center cursor-pointer"
                             >
-                              Know More
+                              Register for Course
                             </button>
                           ) : (
                             <Link
                               href={`/courses/${course.slug}`}
-                              className="btn-navy py-2.5 text-xs text-center"
+                              className="btn-primary-amber w-full py-2.5 text-xs text-center block"
                             >
-                              Know More
+                              Register for Course
                             </Link>
                           )}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              openDemoModal({
-                                preselectedProgramme: course.title,
-                                sourcePage: "/courses",
-                              })
-                            }
-                            className="btn-primary-amber py-2.5 text-xs cursor-pointer"
-                          >
-                            Enquire Now
-                          </button>
                         </div>
                       </div>
                     </article>
@@ -299,18 +278,12 @@ export function CoursesCatalogClient({
                         <span>View Track</span>
                         <ArrowRight className="w-4 h-4 text-[#C49A59]" />
                       </Link>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openDemoModal({
-                            preselectedProgramme: `${combo.title} (${combo.durationLabel})`,
-                            sourcePage: "/courses",
-                          })
-                        }
-                        className="btn-primary-amber px-4 py-2 text-xs cursor-pointer"
+                      <Link
+                        href={`/career-combos/${combo.slug}`}
+                        className="btn-primary-amber px-4 py-2 text-xs"
                       >
-                        Enquire Now
-                      </button>
+                        Register for Course
+                      </Link>
                     </div>
                   </article>
                 ))}
@@ -327,17 +300,15 @@ export function CoursesCatalogClient({
             Not Sure Which Track Fits Your Career Goal?
           </h2>
           <p className="text-base text-white/85">
-            Book a free 15-minute career counseling session or attend a live demo class at our{" "}
-            {BRAND.shortLocation} center.
+            Select a programme above to view full curriculum details and register through your VLearnin Student Portal.
           </p>
           <div className="flex flex-wrap justify-center gap-4 pt-2">
-            <button
-              type="button"
-              onClick={() => openDemoModal({ sourcePage: "/courses-bottom-cta" })}
+            <a
+              href="#courses-catalog-grid"
               className="btn-gold px-7 py-3.5 text-xs sm:text-sm uppercase tracking-wider cursor-pointer"
             >
-              Book Free Demo Class
-            </button>
+              Register for Course
+            </a>
             <a
               href={buildWhatsAppUrl(
                 "Hello VLearnin, I would like career counseling to choose the right certification programme.",
@@ -396,17 +367,13 @@ export function CoursesCatalogClient({
               </div>
             )}
             <div className="pt-2 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  const title = customDetailCourse.title;
-                  setCustomDetailCourse(null);
-                  openDemoModal({ preselectedProgramme: title, sourcePage: "/courses" });
-                }}
+              <Link
+                href={`/student/login/?redirect=${encodeURIComponent("/student/dashboard/")}&enroll=${encodeURIComponent(customDetailCourse.slug || "")}`}
+                onClick={() => setCustomDetailCourse(null)}
                 className="btn-primary-amber px-5 py-2.5 text-xs cursor-pointer"
               >
-                Enquire Now
-              </button>
+                Register for Course
+              </Link>
             </div>
           </div>
         </div>

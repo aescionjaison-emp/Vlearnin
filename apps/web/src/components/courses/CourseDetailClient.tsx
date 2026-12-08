@@ -164,32 +164,6 @@ export function CourseDetailClient({
                 >
                   {enrolling ? "Registering..." : "Register for Course"}
                 </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    openDemoModal({
-                      preselectedProgramme: course.title,
-                      sourcePage: `/courses/${course.slug}`,
-                    })
-                  }
-                  className="border border-white/70 hover:bg-white hover:text-[#10264A] text-white font-nav font-semibold px-6 py-3.5 text-xs sm:text-sm uppercase tracking-wider transition-colors rounded-[15px] cursor-pointer"
-                >
-                  Book Free Demo
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    openBrochureModal({
-                      preselectedProgramme: course.title,
-                      brochureType: "course",
-                      brochureSlug: course.slug,
-                    })
-                  }
-                  className="border border-white/50 hover:bg-white hover:text-[#10264A] text-white font-nav font-semibold px-5 py-3.5 text-xs sm:text-sm uppercase tracking-wider inline-flex items-center gap-2 transition-colors rounded-[15px] cursor-pointer"
-                >
-                  <Download className="w-4 h-4" />
-                  Syllabus PDF
-                </button>
               </div>
               {checkoutOpen && (
                 <div className="mt-4 p-5 rounded-[16px] bg-white text-[#10264A] border-2 border-[#C49A59] space-y-4 shadow-xl">
@@ -444,7 +418,7 @@ export function CourseDetailClient({
             <div className="sticky top-24 border border-[#E1E6EC] bg-[#FAF9F6] p-6 space-y-5 shadow-md rounded-[15px]">
               <div className="border-b border-[#E1E6EC] pb-4">
                 <h3 className="text-xl font-bold text-[#10264A]">
-                  Enquire About This Programme
+                  Register for This Programme
                 </h3>
               </div>
 
@@ -465,37 +439,19 @@ export function CourseDetailClient({
 
               <div className="p-3.5 bg-white border border-[#E1E6EC] text-xs text-[#526477] rounded-[15px]">
                 <strong className="text-[#10264A] block font-nav uppercase tracking-wider mb-1">
-                  Fee Structure
+                  Course Registration
                 </strong>
-                Request Fee Details via our admissions desk for current cohort schedules and student offers.
+                Sign in or create your Student Portal account to register for this course and unlock lessons.
               </div>
 
               <div className="space-y-3">
                 <button
                   type="button"
-                  onClick={() =>
-                    openDemoModal({
-                      preselectedProgramme: course.title,
-                      sourcePage: `/courses/${course.slug}-sidebar`,
-                    })
-                  }
-                  className="btn-gold w-full py-3.5 text-xs uppercase tracking-wider"
+                  disabled={enrolling}
+                  onClick={handlePortalRegister}
+                  className="btn-gold w-full py-3.5 text-xs uppercase tracking-wider disabled:opacity-60 cursor-pointer"
                 >
-                  Book Free Demo &amp; Request Fees
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    openBrochureModal({
-                      preselectedProgramme: course.title,
-                      brochureType: "course",
-                      brochureSlug: course.slug,
-                    })
-                  }
-                  className="btn-navy w-full py-3 text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2"
-                >
-                  <Download className="w-4 h-4" />
-                  Download Syllabus PDF
+                  {enrolling ? "Registering..." : "Register for Course"}
                 </button>
               </div>
             </div>

@@ -175,23 +175,8 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
               >
                 Student Login
               </Link>
-              <span className="text-white/25">|</span>
-              <Link
-                href="/admin/login"
-                className="hover:text-[#C49A59] transition-colors font-semibold text-[#C49A59]"
-              >
-                Admin Login
-              </Link>
             </nav>
           </div>
-          {promoBanner && (
-            <div className="bg-[#C49A59] text-[#10264A] px-8 py-1.5 text-center text-xs font-bold flex items-center justify-center gap-3">
-              <span>{promoBanner.text}</span>
-              <Link href="/courses" className="underline uppercase tracking-wider text-[11px]">
-                Claim with {promoBanner.code} →
-              </Link>
-            </div>
-          )}
 
           {/* Tier 2: Main White Navigation Row */}
           <div className="bg-white h-16 px-8 flex items-center justify-between gap-4">
