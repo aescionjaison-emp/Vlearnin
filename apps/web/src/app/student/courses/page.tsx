@@ -2,11 +2,16 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "@/components/SafeLink";
+import Image from "next/image";
 import { Award, BookOpen, Calendar, CheckCircle2, PlayCircle, UserCheck } from "lucide-react";
 import { StudentShell, StudentStatusBadge } from "@/components/student/StudentShell";
 import { enrollInCourse, studentFetch } from "@/lib/student-auth";
-import { fetchCourses } from "@/lib/api";
+import { COURSE_IMAGE_MAP, fetchCourses } from "@/lib/api";
 import { mergePublishedDemoCourses } from "@/lib/demo-store";
+
+function getCourseImg(course: any): string {
+  return course?.imageUrl || course?.image || COURSE_IMAGE_MAP[course?.slug] || "/images/course-ai-commerce.jpg";
+}
 
 export default function StudentCoursesPage() {
   const [enrollments, setEnrollments] = useState<any[]>([]);
@@ -92,24 +97,34 @@ export default function StudentCoursesPage() {
                       key={e.id}
                       type="button"
                       onClick={() => setSelectedId(e.id)}
-                      className={`w-full text-left p-5 rounded-[16px] border transition-all cursor-pointer ${
+                      className={`w-full text-left p-3.5 rounded-[16px] border transition-all cursor-pointer flex items-center gap-3.5 ${
                         isSel
                           ? "bg-[#F1F6FB] border-[#2463A6] shadow-sm"
                           : "bg-white border-[#E1E6EC] hover:border-[#2463A6]/50"
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-bold text-sm text-[#10264A]">{e.course?.title}</h3>
-                        <StudentStatusBadge status={e.status} />
+                      <div className="relative w-24 h-20 rounded-[12px] overflow-hidden border border-[#E1E6EC] shrink-0">
+                        <Image
+                          src={getCourseImg(e.course)}
+                          alt={e.course?.title || "Course"}
+                          fill
+                          className="object-cover"
+                        />
                       </div>
-                      <p className="text-xs text-[#526477] mt-1.5">
-                        {e.batch?.name || "Batch assignment pending"}
-                      </p>
-                      <div className="mt-3 flex items-center justify-between text-[11px] text-[#526477]">
-                        <span>{e.course?.durationLabel || `${e.course?.durationHours} Hours`}</span>
-                        <span>
-                          Registered {new Date(e.registeredAt).toLocaleDateString("en-IN")}
-                        </span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="font-bold text-sm text-[#10264A] line-clamp-2">{e.course?.title}</h3>
+                          <StudentStatusBadge status={e.status} />
+                        </div>
+                        <p className="text-xs text-[#526477] mt-1 truncate">
+                          {e.batch?.name || "Batch assignment pending"}
+                        </p>
+                        <div className="mt-2 flex items-center justify-between text-[11px] text-[#526477]">
+                          <span>{e.course?.durationLabel || `${e.course?.durationHours} Hours`}</span>
+                          <span>
+                            {new Date(e.registeredAt).toLocaleDateString("en-IN")}
+                          </span>
+                        </div>
                       </div>
                     </button>
                   );
@@ -118,27 +133,39 @@ export default function StudentCoursesPage() {
 
               {/* Selected Course Detail */}
               {selected && (
-                <div className="lg:col-span-7 bg-white border border-[#E1E6EC] rounded-[16px] p-6 space-y-6">
-                  <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#E1E6EC]">
-                    <div>
-                      <p className="text-xs font-nav font-bold uppercase tracking-wider text-[#2463A6]">
-                        {selected.course?.category?.name || "Certification Programme"}
-                      </p>
-                      <h2 className="text-xl font-bold text-[#10264A] mt-1">
-                        {selected.course?.title}
-                      </h2>
-                    </div>
-                    <div className="flex items-center gap-2.5">
-                      <StudentStatusBadge status={selected.status} />
-                      <Link
-                        href={`/student/learn/?course=${encodeURIComponent(selected.course?.slug || selected.courseId)}`}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#17324D] hover:bg-[#10264A] text-white text-xs font-semibold"
-                      >
-                        <PlayCircle className="w-3.5 h-3.5 text-[#C49A59]" />
-                        <span>Open Course Player</span>
-                      </Link>
+                <div className="lg:col-span-7 bg-white border border-[#E1E6EC] rounded-[16px] overflow-hidden">
+                  {/* Visual Course Banner */}
+                  <div className="relative h-48 w-full">
+                    <Image
+                      src={getCourseImg(selected.course)}
+                      alt={selected.course?.title || "Course"}
+                      fill
+                      className="object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#10264A]/95 via-[#10264A]/65 to-transparent" />
+                    <div className="absolute inset-x-0 bottom-0 p-5 flex flex-wrap items-end justify-between gap-3">
+                      <div className="space-y-1">
+                        <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/15 text-[#C49A59] text-[10px] font-nav font-bold uppercase tracking-wider">
+                          {selected.course?.category?.name || "Certification Programme"}
+                        </span>
+                        <h2 className="text-xl font-bold text-white">
+                          {selected.course?.title}
+                        </h2>
+                      </div>
+                      <div className="flex items-center gap-2.5">
+                        <StudentStatusBadge status={selected.status} />
+                        <Link
+                          href={`/student/learn/?course=${encodeURIComponent(selected.course?.slug || selected.courseId)}`}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#C49A59] hover:bg-[#b58b49] text-[#10264A] text-xs font-bold"
+                        >
+                          <PlayCircle className="w-4 h-4" />
+                          <span>Open Course Player</span>
+                        </Link>
+                      </div>
                     </div>
                   </div>
+
+                  <div className="p-6 space-y-6">
 
                   {/* Batch & Schedule Metadata */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -237,6 +264,7 @@ export default function StudentCoursesPage() {
                       ))}
                     </div>
                   </div>
+                  </div>
                 </div>
               )}
             </div>
@@ -261,23 +289,35 @@ export default function StudentCoursesPage() {
                   {available.map((c) => (
                     <div
                       key={c.slug}
-                      className="bg-white border border-[#E1E6EC] rounded-[16px] p-5 flex flex-col justify-between gap-4"
+                      className="bg-white border border-[#E1E6EC] rounded-[16px] overflow-hidden flex flex-col justify-between"
                     >
-                      <div className="space-y-1.5">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#2463A6]">
-                          {c.categoryName || "VLearnin Certification"}
-                        </p>
-                        <h4 className="font-bold text-sm text-[#10264A]">{c.title}</h4>
-                        <p className="text-xs text-[#526477] line-clamp-2">{c.summary}</p>
+                      <div>
+                        <div className="relative aspect-[16/9] w-full">
+                          <Image
+                            src={getCourseImg(c)}
+                            alt={c.title}
+                            fill
+                            className="object-cover"
+                          />
+                          <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md bg-[#10264A]/90 text-[#C49A59] text-[10px] font-bold uppercase tracking-wider">
+                            {c.categoryName || "VLearnin Certification"}
+                          </span>
+                        </div>
+                        <div className="p-4 space-y-1.5">
+                          <h4 className="font-bold text-sm text-[#10264A]">{c.title}</h4>
+                          <p className="text-xs text-[#526477] line-clamp-2">{c.summary}</p>
+                        </div>
                       </div>
-                      <button
-                        type="button"
-                        disabled={enrollingSlug === c.slug}
-                        onClick={() => handleEnrollPublished(c.slug)}
-                        className="w-full py-2.5 rounded-[10px] bg-[#17324D] hover:bg-[#10264A] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
-                      >
-                        {enrollingSlug === c.slug ? "Enrolling..." : "Enroll & Unlock Videos"}
-                      </button>
+                      <div className="px-4 pb-4">
+                        <button
+                          type="button"
+                          disabled={enrollingSlug === c.slug}
+                          onClick={() => handleEnrollPublished(c.slug)}
+                          className="w-full py-2.5 rounded-[10px] bg-[#17324D] hover:bg-[#10264A] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                        >
+                          {enrollingSlug === c.slug ? "Enrolling..." : "Enroll & Unlock Videos"}
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
