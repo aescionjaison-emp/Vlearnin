@@ -2,9 +2,10 @@
 
 import React, { Suspense, useState } from "react";
 import Link from "@/components/SafeLink";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, GraduationCap, Lock, Mail, Phone, User } from "lucide-react";
-import { VlearninLogo } from "@/components/VlearninLogo";
+import { AuthSplitLayout } from "@/components/auth/AuthSplitLayout";
 import { enrollInCourse, registerStudent } from "@/lib/student-auth";
 import {
   COUNTRY_PHONE_RULES,
@@ -83,21 +84,32 @@ function StudentRegisterContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-lg w-full mx-auto space-y-6">
-        <div className="text-center space-y-2">
-          <Link href="/" className="inline-block">
-            <VlearninLogo variant="dark" showTagline />
-          </Link>
-          <p className="text-xs font-nav font-bold uppercase tracking-widest text-[#2463A6]">
-            VLearnin Student Registration
-          </p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#10264A]">
-            Create Your Student Account
-          </h1>
+    <AuthSplitLayout
+      eyebrow="VLearnin Student Registration"
+      title="Create Your Student Account"
+      subtitle="Join practical certification tracks with guided video lessons, capstones, and verified certificates."
+      heroImage="/images/hero-2.jpg"
+      heroHeading="Learn by Building Real Industry Projects."
+      heroDescription="Get instant access to structured modules, mentor feedback, and QR-verified VLearnin credentials."
+    >
+      <div className="space-y-4">
+        {/* Visual Programme Highlights Strip */}
+        <div className="grid grid-cols-3 gap-2.5">
+          {[
+            { src: "/images/course-ai-commerce.jpg", label: "AI & Business" },
+            { src: "/images/course-powerbi.jpg", label: "Power BI" },
+            { src: "/images/course-financial-modelling.jpg", label: "Finance" },
+          ].map((item) => (
+            <div key={item.label} className="relative aspect-[16/10] rounded-[10px] overflow-hidden border border-[#E1E6EC]">
+              <Image src={item.src} alt={item.label} fill className="object-cover" />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#10264A]/90 to-transparent px-2 py-1">
+                <span className="text-[10px] font-bold text-white">{item.label}</span>
+              </div>
+            </div>
+          ))}
         </div>
 
-        <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-6 sm:p-8 shadow-sm space-y-4">
+        <div className="space-y-4">
           {error && (
             <div className="p-3.5 rounded-[10px] bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C]">
               {error}
@@ -291,7 +303,7 @@ function StudentRegisterContent() {
           </div>
         </div>
       </div>
-    </div>
+    </AuthSplitLayout>
   );
 }
 

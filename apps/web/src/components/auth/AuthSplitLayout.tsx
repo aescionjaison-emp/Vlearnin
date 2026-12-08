@@ -32,11 +32,11 @@ export function AuthSplitLayout({
           alt={heroHeading}
           fill
           priority
-          className="object-cover opacity-35"
+          className="object-cover opacity-50"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#10264A]/80 via-[#10264A]/70 to-[#10264A]/95"
+          className="absolute inset-0 bg-gradient-to-b from-[#10264A]/70 via-[#10264A]/60 to-[#10264A]/95"
         />
 
         <div className="relative z-10">
@@ -45,11 +45,19 @@ export function AuthSplitLayout({
           </Link>
         </div>
 
-        <div className="relative z-10 space-y-4 max-w-md">
+        <div className="relative z-10 space-y-5 max-w-md">
+          <div className="relative aspect-[16/9] w-full rounded-[16px] overflow-hidden border border-white/25 shadow-2xl">
+            <Image
+              src={heroImage}
+              alt={heroHeading}
+              fill
+              className="object-cover"
+            />
+          </div>
           <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 border border-[#C49A59]/50 text-[#C49A59] text-[11px] font-nav font-bold uppercase tracking-widest">
             {eyebrow}
           </span>
-          <h2 className="text-3xl font-bold leading-tight text-white">
+          <h2 className="text-2xl sm:text-3xl font-bold leading-tight text-white">
             {heroHeading}
           </h2>
           <p className="text-sm text-white/80 leading-relaxed">
@@ -64,12 +72,15 @@ export function AuthSplitLayout({
       </div>
 
       {/* Right Authentication Form Panel */}
-      <div className="lg:col-span-7 flex flex-col justify-center py-10 px-4 sm:px-8 lg:px-14">
-        <div className="max-w-md w-full mx-auto space-y-6">
-          <div className="lg:hidden text-center">
+      <div className="lg:col-span-7 flex flex-col justify-center py-8 px-4 sm:px-8 lg:px-14">
+        <div className="max-w-lg w-full mx-auto space-y-5">
+          <div className="lg:hidden space-y-3 text-center">
             <Link href="/" className="inline-block">
               <VlearninLogo variant="dark" showTagline />
             </Link>
+            <div className="relative aspect-[16/8] w-full rounded-[14px] overflow-hidden border border-[#E1E6EC]">
+              <Image src={heroImage} alt={heroHeading} fill className="object-cover" />
+            </div>
           </div>
 
           <div className="space-y-1.5">
