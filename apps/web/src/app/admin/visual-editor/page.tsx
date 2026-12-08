@@ -214,6 +214,31 @@ export default function AdminVisualEditorPage() {
     setSelectedEl(null);
   };
 
+  const updateElementOverride = (patch: {
+    text?: string;
+    href?: string;
+    src?: string;
+    alt?: string;
+    style?: Record<string, string>;
+    hidden?: boolean;
+  }) => {
+    postToFrame({ type: "VLEARNIN_UPDATE_SELECTED", ...patch });
+    if (!selectedEl?.domSelector) return;
+    const key = `${activePage}::${selectedEl.domSelector}`;
+    const prevOv = content.elementOverrides?.[key] || {};
+    applyDraftChange({
+      ...content,
+      elementOverrides: {
+        ...(content.elementOverrides || {}),
+        [key]: {
+          ...prevOv,
+          ...patch,
+          style: { ...(prevOv.style || {}), ...(patch.style || {}) },
+        },
+      },
+    });
+  };
+
   const updateElementStyle = (key: string, value: string) => {
     if (selectedBlock) {
       updateBlock(selectedBlock.id, (b) => ({
@@ -231,6 +256,8 @@ export default function AdminVisualEditorPage() {
           [selectedEl.path]: { ...prevStyles, [key]: value },
         },
       });
+    } else if (selectedEl?.domSelector) {
+      updateElementOverride({ style: { [key]: value } });
     }
     postToFrame({ type: "VLEARNIN_APPLY_INLINE_STYLE", styles: { [key]: value } });
     setSelectedEl((prev: any) =>
@@ -238,7 +265,7 @@ export default function AdminVisualEditorPage() {
     );
   };
 
-  const handleMediaUpload = async (file: File | null) => {
+  const handleMediaUpload = async (file: File | null, applyToSelected = false) => {
     if (!file) return;
     setUploading(true);
     try {
@@ -262,8 +289,20 @@ export default function AdminVisualEditorPage() {
           category: file.type.startsWith("video/") ? "video" : "image",
         }),
       });
+      const uploadedUrl = res.asset?.publicUrl || finalUrl;
       if (res.asset) setMedia((prev) => [res.asset, ...prev]);
-      setFeedback(`Uploaded "${file.name}".`);
+      if (applyToSelected && uploadedUrl) {
+        if (selectedBlock) {
+          updateBlock(selectedBlock.id, (b) => ({
+            ...b,
+            content: { ...b.content, src: uploadedUrl, image: uploadedUrl },
+          }));
+        } else if (selectedEl) {
+          setSelectedEl((prev: any) => (prev ? { ...prev, src: uploadedUrl } : prev));
+          updateElementOverride({ src: uploadedUrl, alt: file.name });
+        }
+      }
+      setFeedback(`Uploaded "${file.name}" from folder.`);
     } catch {
       setFeedback("Media upload failed.");
     } finally {
@@ -696,56 +735,117 @@ export default function AdminVisualEditorPage() {
                 {rightTab === "content" && (
                   <div className="space-y-3">
                     {selectedBlock ? (
-                      Object.entries(selectedBlock.content || {}).map(([k, val]) =>
-                        typeof val === "string" ? (
-                          <div key={k}>
-                            <label className="block text-[11px] uppercase text-white/60 mb-1">{k}</label>
-                            <textarea
-                              rows={val.length > 60 ? 3 : 1}
-                              value={val}
-                              onChange={(e) =>
-                                updateBlock(selectedBlock.id, (b) => ({
-                                  ...b,
-                                  content: { ...b.content, [k]: e.target.value },
-                                }))
-                              }
-                              className="w-full px-3 py-2 rounded-lg bg-[#10264A] border border-white/20 text-xs text-white"
-                            />
+                      <>
+                        {Object.entries(selectedBlock.content || {}).map(([k, val]) =>
+                          typeof val === "string" ? (
+                            <div key={k}>
+                              <label className="block text-[11px] uppercase text-white/60 mb-1">{k}</label>
+                              <textarea
+                                rows={val.length > 60 ? 3 : 1}
+                                value={val}
+                                onChange={(e) =>
+                                  updateBlock(selectedBlock.id, (b) => ({
+                                    ...b,
+                                    content: { ...b.content, [k]: e.target.value },
+                                  }))
+                                }
+                                className="w-full px-3 py-2 rounded-lg bg-[#10264A] border border-white/20 text-xs text-white"
+                              />
+                            </div>
+                          ) : null,
+                        )}
+                        {(selectedBlock.type === "image" || selectedBlock.type === "video" || selectedBlock.type === "feature-card") && (
+                          <div className="pt-2 border-t border-white/10 space-y-2">
+                            <p className="text-[11px] uppercase text-[#C49A59] font-bold">Upload From Folder</p>
+                            <label className="w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-[#C49A59] text-[#10264A] font-bold cursor-pointer">
+                              <Upload className="w-3.5 h-3.5" />
+                              <span>{uploading ? "Uploading..." : selectedBlock.type === "video" ? "Upload Video from Folder" : "Upload Image from Folder"}</span>
+                              <input
+                                type="file"
+                                accept={selectedBlock.type === "video" ? "video/mp4,video/webm" : "image/*"}
+                                className="hidden"
+                                onChange={(e) => handleMediaUpload(e.target.files?.[0] || null, true)}
+                              />
+                            </label>
                           </div>
-                        ) : null,
-                      )
+                        )}
+                      </>
                     ) : (
                       <>
-                        {selectedEl.path && (
-                          <div>
-                            <label className="block text-[11px] uppercase text-[#C49A59] mb-1">
-                              Bound Field ({selectedEl.path})
-                            </label>
-                            <textarea
-                              rows={3}
-                              value={selectedEl.text || ""}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                setSelectedEl({ ...selectedEl, text: val });
+                        <div>
+                          <label className="block text-[11px] uppercase text-[#C49A59] mb-1">
+                            {selectedEl.tagName === "a" || selectedEl.tagName === "button"
+                              ? "Button / Link Text"
+                              : selectedEl.path
+                                ? `Text (${selectedEl.path})`
+                                : `Element Text (${selectedEl.tagName})`}
+                          </label>
+                          <textarea
+                            rows={3}
+                            value={selectedEl.text || ""}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setSelectedEl({ ...selectedEl, text: val });
+                              if (selectedEl.path) {
                                 applyDraftChange(setValueByPath(content, selectedEl.path, val));
-                              }}
-                              className="w-full px-3 py-2 rounded-lg bg-[#10264A] border border-white/20 text-xs text-white"
-                            />
-                          </div>
-                        )}
-                        {selectedEl.src && (
+                              } else {
+                                updateElementOverride({ text: val });
+                              }
+                            }}
+                            className="w-full px-3 py-2 rounded-lg bg-[#10264A] border border-white/20 text-xs text-white"
+                          />
+                        </div>
+
+                        {(selectedEl.tagName === "a" || selectedEl.href) && (
                           <div>
-                            <label className="block text-[11px] uppercase text-white/60 mb-1">Image URL</label>
+                            <label className="block text-[11px] uppercase text-white/60 mb-1">Button / Link URL</label>
                             <input
-                              value={selectedEl.src}
+                              value={selectedEl.href || ""}
                               onChange={(e) => {
-                                setSelectedEl({ ...selectedEl, src: e.target.value });
-                                postToFrame({ type: "VLEARNIN_REPLACE_IMAGE", src: e.target.value });
+                                const href = e.target.value;
+                                setSelectedEl({ ...selectedEl, href });
+                                updateElementOverride({ href });
                               }}
-                              className="w-full px-3 py-2 rounded-lg bg-[#10264A] border border-white/20 text-xs text-white"
+                              className="w-full px-3 py-2 rounded-lg bg-[#10264A] border border-white/20 text-xs text-white font-mono"
                             />
                           </div>
                         )}
+
+                        <div className="pt-2 border-t border-white/10 space-y-2">
+                          <label className="block text-[11px] uppercase text-white/60">Image / Video URL</label>
+                          <input
+                            placeholder="https://... or /images/..."
+                            value={selectedEl.src || ""}
+                            onChange={(e) => {
+                              const src = e.target.value;
+                              setSelectedEl({ ...selectedEl, src });
+                              updateElementOverride({ src });
+                            }}
+                            className="w-full px-3 py-2 rounded-lg bg-[#10264A] border border-white/20 text-xs text-white"
+                          />
+                          <div className="grid grid-cols-1 gap-2 pt-1">
+                            <label className="w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-[#C49A59] text-[#10264A] font-bold cursor-pointer">
+                              <Upload className="w-3.5 h-3.5" />
+                              <span>{uploading ? "Uploading..." : "Upload Image from Folder"}</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(e) => handleMediaUpload(e.target.files?.[0] || null, true)}
+                              />
+                            </label>
+                            <label className="w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold cursor-pointer">
+                              <Upload className="w-3.5 h-3.5 text-[#C49A59]" />
+                              <span>{uploading ? "Uploading..." : "Upload Video from Folder"}</span>
+                              <input
+                                type="file"
+                                accept="video/mp4,video/webm"
+                                className="hidden"
+                                onChange={(e) => handleMediaUpload(e.target.files?.[0] || null, true)}
+                              />
+                            </label>
+                          </div>
+                        </div>
                       </>
                     )}
                   </div>

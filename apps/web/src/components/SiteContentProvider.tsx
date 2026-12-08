@@ -79,6 +79,31 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
         if (selectedEl) {
           Object.assign(selectedEl.style, event.data.styles);
         }
+      } else if (event.data?.type === "VLEARNIN_UPDATE_SELECTED" && selectedEl) {
+        const { text, href, src, alt, style, hidden } = event.data;
+        if (text !== undefined) {
+          const span = selectedEl.querySelector("span");
+          if (selectedEl.children.length === 0) {
+            selectedEl.textContent = text;
+          } else if (span && selectedEl.children.length <= 2) {
+            span.textContent = text;
+          } else {
+            selectedEl.textContent = text;
+          }
+        }
+        if (href !== undefined && selectedEl.tagName === "A") {
+          selectedEl.setAttribute("href", href);
+        }
+        if (src !== undefined) {
+          const img = selectedEl.tagName === "IMG" ? (selectedEl as HTMLImageElement) : selectedEl.querySelector("img");
+          if (img) img.src = src;
+        }
+        if (alt !== undefined) {
+          const img = selectedEl.tagName === "IMG" ? (selectedEl as HTMLImageElement) : selectedEl.querySelector("img");
+          if (img) img.alt = alt;
+        }
+        if (style) Object.assign(selectedEl.style, style);
+        if (hidden !== undefined) selectedEl.style.display = hidden ? "none" : "";
       } else if (event.data?.type === "VLEARNIN_REPLACE_IMAGE" && selectedEl) {
         const img = selectedEl.tagName === "IMG" ? (selectedEl as HTMLImageElement) : selectedEl.querySelector("img");
         if (img && event.data.src) {
@@ -86,6 +111,27 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
           if (event.data.alt !== undefined) img.alt = event.data.alt;
         }
       }
+    };
+
+    const getDomSelector = (el: HTMLElement): string => {
+      const parts: string[] = [];
+      let cur: HTMLElement | null = el;
+      while (cur && cur !== document.body && parts.length < 8) {
+        const tag = cur.tagName.toLowerCase();
+        if (cur.id) {
+          parts.unshift(`${tag}#${cur.id}`);
+          break;
+        }
+        let idx = 1;
+        let sib = cur.previousElementSibling;
+        while (sib) {
+          if (sib.tagName === cur.tagName) idx++;
+          sib = sib.previousElementSibling;
+        }
+        parts.unshift(`${tag}:nth-of-type(${idx})`);
+        cur = cur.parentElement;
+      }
+      return parts.join(" > ");
     };
 
     const onMouseOver = (e: MouseEvent) => {
@@ -128,6 +174,7 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
           payload: {
             blockId: editable.getAttribute("data-block-id") || "",
             path: editable.getAttribute("data-editable-path") || "",
+            domSelector: getDomSelector(editable),
             tagName: editable.tagName.toLowerCase(),
             text: editable.innerText?.slice(0, 500) || "",
             href: (editable as HTMLAnchorElement).getAttribute?.("href") || "",
@@ -165,6 +212,49 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const overrides = content.elementOverrides || {};
+    const route = window.location.pathname.endsWith("/")
+      ? window.location.pathname
+      : `${window.location.pathname}/`;
+    Object.entries(overrides).forEach(([key, ov]) => {
+      const [ovRoute, selector] = key.split("::");
+      if (!selector) return;
+      const normOvRoute = ovRoute === "/" ? "/" : ovRoute.endsWith("/") ? ovRoute : `${ovRoute}/`;
+      if (normOvRoute !== route) return;
+      try {
+        const el = document.querySelector(selector) as HTMLElement | null;
+        if (!el) return;
+        if (ov.text !== undefined) {
+          const span = el.querySelector("span");
+          if (el.children.length === 0) {
+            el.textContent = ov.text;
+          } else if (span && el.children.length <= 2) {
+            span.textContent = ov.text;
+          } else {
+            el.textContent = ov.text;
+          }
+        }
+        if (ov.href !== undefined && el.tagName === "A") {
+          el.setAttribute("href", ov.href);
+        }
+        if (ov.src !== undefined) {
+          const img = el.tagName === "IMG" ? (el as HTMLImageElement) : el.querySelector("img");
+          if (img) img.src = ov.src;
+        }
+        if (ov.alt !== undefined) {
+          const img = el.tagName === "IMG" ? (el as HTMLImageElement) : el.querySelector("img");
+          if (img) img.alt = ov.alt;
+        }
+        if (ov.style) Object.assign(el.style, ov.style);
+        if (ov.hidden !== undefined) el.style.display = ov.hidden ? "none" : "";
+      } catch {
+        // ignore invalid selector
+      }
+    });
+  }, [content.elementOverrides]);
 
   const setByPath = useCallback((path: string, value: unknown) => {
     setContent((prev) => setValueByPath(prev, path, value));

@@ -161,7 +161,7 @@ export function handleDemoAdminRequest<T = any>(
   }
 
   // Courses & Batches
-  if (cleanPath === "/admin/courses-full" && method === "GET") {
+  if ((cleanPath === "/admin/courses-full" || cleanPath === "/admin/courses") && method === "GET") {
     return {
       courses: state.courses.map((c) => ({
         ...c,
@@ -173,17 +173,38 @@ export function handleDemoAdminRequest<T = any>(
     } as T;
   }
 
-  if (cleanPath === "/admin/courses-full" && method === "POST") {
+  if ((cleanPath === "/admin/courses-full" || cleanPath === "/admin/courses") && method === "POST") {
+    const title = String(body.title || "Untitled Course").trim();
+    const slug =
+      body.slug ||
+      `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${Date.now().toString().slice(-4)}`;
     const created = {
       id: `course-${Date.now()}`,
-      slug: body.slug,
-      title: body.title,
+      slug,
+      title,
+      categoryId: body.categoryId || "ai-business-intelligence",
       durationHours: Number(body.durationHours || 30),
       durationLabel: `${body.durationHours || 30} Hours`,
+      feeAmount: Number(body.feeAmount ?? 5000),
+      level: body.level || "Beginner",
       summary: body.summary || "",
-      status: "PUBLISHED",
-      category: { name: "Certification" },
-      modules: [],
+      overview: body.overview || "",
+      idealFor: body.idealFor || "Undergraduate & Postgraduate Students",
+      imageUrl: body.imageUrl || "/images/course-ai-commerce.jpg",
+      status: body.status || "DRAFT",
+      category: { name: body.categoryId || "Certification" },
+      modules: Array.isArray(body.modules)
+        ? body.modules
+        : [
+            {
+              id: `mod-${Date.now()}`,
+              moduleNumber: 1,
+              title: "Module 1: Core Foundations",
+              durationHours: 6,
+              summary: "Foundational concepts and practical walkthrough.",
+              lessons: [],
+            },
+          ],
     };
     state.courses.unshift(created);
     saveDemoState(state);
@@ -207,7 +228,7 @@ export function handleDemoAdminRequest<T = any>(
     }
   }
 
-  if (cleanPath.startsWith("/admin/courses-full/") && method === "PATCH") {
+  if ((cleanPath.startsWith("/admin/courses-full/") || cleanPath.startsWith("/admin/courses/")) && method === "PATCH") {
     const id = cleanPath.split("/")[3];
     const course = state.courses.find((c) => c.id === id);
     if (course) Object.assign(course, body);

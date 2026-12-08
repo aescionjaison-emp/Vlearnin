@@ -167,6 +167,17 @@ export interface SiteContent {
   customSections: CustomSectionContent[];
   globalStyles?: GlobalStylesConfig;
   elementStyles?: Record<string, Record<string, string>>;
+  elementOverrides?: Record<
+    string,
+    {
+      text?: string;
+      href?: string;
+      src?: string;
+      alt?: string;
+      style?: Record<string, string>;
+      hidden?: boolean;
+    }
+  >;
   customBlocks?: Record<string, VisualBlock[]>;
   hiddenPaths?: string[];
 }
@@ -478,6 +489,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     sectionPadding: "64px",
   },
   elementStyles: {},
+  elementOverrides: {},
   customBlocks: {},
   hiddenPaths: [],
 };
@@ -516,6 +528,7 @@ export function mergeSiteContent(
     customSections: Array.isArray(override.customSections) ? override.customSections : base.customSections,
     globalStyles: { ...(base.globalStyles || {}), ...(override.globalStyles || {}) } as GlobalStylesConfig,
     elementStyles: { ...(base.elementStyles || {}), ...(override.elementStyles || {}) },
+    elementOverrides: { ...(base.elementOverrides || {}), ...(override.elementOverrides || {}) },
     customBlocks: { ...(base.customBlocks || {}), ...(override.customBlocks || {}) },
     hiddenPaths: Array.isArray(override.hiddenPaths) ? override.hiddenPaths : (base.hiddenPaths || []),
   };
