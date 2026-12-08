@@ -1,58 +1,56 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Link from "@/components/SafeLink";
-import { useRouter } from "next/navigation";
 import {
+  ArrowDown,
+  ArrowUp,
   CheckCircle2,
+  Code2,
+  Copy,
   Eye,
+  EyeOff,
   History,
   Image as ImageIcon,
   Layers,
-  LayoutTemplate,
+  LayoutGrid,
   Monitor,
   MousePointer,
   Palette,
+  Plus,
   Redo2,
   RotateCcw,
   Save,
   Smartphone,
   Tablet,
-  Upload,
+  Trash2,
   Undo2,
-  X,
+  Upload,
 } from "lucide-react";
 import { adminFetch, getAdminSession } from "@/lib/admin-auth";
 import {
   DEFAULT_SITE_CONTENT,
-  loadLocalSiteContent,
-  persistSiteContent,
+  loadDraftSiteContent,
+  loadSiteVersions,
+  publishSiteContentWithVersion,
+  saveDraftSiteContent,
   setValueByPath,
   SiteContent,
+  VisualBlock,
 } from "@/lib/site-content";
-
-const PUBLIC_PAGES = [
-  { label: "Home", path: "/" },
-  { label: "About Us", path: "/about" },
-  { label: "All Programmes", path: "/courses" },
-  { label: "Career Combos", path: "/career-combos" },
-  { label: "Placement Assistance", path: "/placement-assistance" },
-  { label: "Academic Partnerships", path: "/academic-partnerships" },
-  { label: "Contact", path: "/contact" },
-  { label: "Verify Certificate", path: "/verify-certificate" },
-  { label: "Hire From VLearnin", path: "/hire-from-vlearnin" },
-];
+import { COMPONENT_LIBRARY, EDITOR_PAGES_REGISTRY } from "@/lib/editor-registry";
+import { shouldUseDemoMode } from "@/lib/demo-store";
+import { uploadAssetToCloudStorage } from "@/lib/firebase-sync";
+import { saveVideoToIdb } from "@/lib/media-idb";
 
 export default function AdminVisualEditorPage() {
-  const router = useRouter();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
   const [authorized, setAuthorized] = useState(false);
   const [activePage, setActivePage] = useState("/");
   const [device, setDevice] = useState<"desktop" | "tablet" | "mobile">("desktop");
-  const [zoom, setZoom] = useState<number>(100);
   const [selectMode, setSelectMode] = useState(true);
-  const [leftTab, setLeftTab] = useState<"pages" | "layers" | "media" | "styles" | "history">("pages");
+  const [leftTab, setLeftTab] = useState<"pages" | "layers" | "components" | "media" | "styles" | "history">("pages");
+  const [rightTab, setRightTab] = useState<"content" | "typography" | "design" | "effects">("content");
 
   const [content, setContent] = useState<SiteContent>(DEFAULT_SITE_CONTENT);
   const [history, setHistory] = useState<SiteContent[]>([]);
@@ -60,6 +58,8 @@ export default function AdminVisualEditorPage() {
   const [selectedEl, setSelectedEl] = useState<any>(null);
   const [media, setMedia] = useState<any[]>([]);
   const [versions, setVersions] = useState<any[]>([]);
+  const [draftDirty, setDraftDirty] = useState(false);
+  const [lastSavedAt, setLastSavedAt] = useState<string>("");
   const [feedback, setFeedback] = useState("");
   const [uploading, setUploading] = useState(false);
 
@@ -71,282 +71,351 @@ export default function AdminVisualEditorPage() {
       }
       setAuthorized(true);
     });
-    setContent(loadLocalSiteContent());
+    if (typeof window !== "undefined") {
+      const p = new URLSearchParams(window.location.search).get("page");
+      if (p) setActivePage(p.endsWith("/") ? p : `${p}/`);
+    }
+    setContent(loadDraftSiteContent());
+    setVersions(loadSiteVersions());
     adminFetch<{ media: any[] }>("/admin/media").then((r) => setMedia(r.media || [])).catch(() => {});
-    adminFetch<{ versions: any[] }>("/admin/editor/pages").then((r) => setVersions(r.versions || [])).catch(() => {});
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
       if (event.data?.type === "VLEARNIN_ELEMENT_SELECTED") {
         setSelectedEl(event.data.payload);
+      } else if (event.data?.type === "VLEARNIN_TEXT_CHANGED" && event.data.path) {
+        setContent((prev) => {
+          const next = setValueByPath(prev, event.data.path, event.data.value);
+          saveDraftSiteContent(next);
+          return next;
+        });
+        setDraftDirty(true);
       }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  const pushContent = (next: SiteContent) => {
-    setHistory((prev) => [...prev.slice(-25), content]);
+  const postToFrame = (msg: any) => {
+    iframeRef.current?.contentWindow?.postMessage(msg, window.location.origin);
+  };
+
+  const applyDraftChange = (next: SiteContent) => {
+    setHistory((h) => [...h.slice(-24), content]);
     setRedoStack([]);
     setContent(next);
-    iframeRef.current?.contentWindow?.postMessage(
-      { type: "VLEARNIN_APPLY_CONTENT", content: next },
-      window.location.origin,
-    );
+    setDraftDirty(true);
+    saveDraftSiteContent(next);
+    postToFrame({ type: "VLEARNIN_APPLY_CONTENT", content: next });
   };
 
   const handleUndo = () => {
     if (history.length === 0) return;
     const prev = history[history.length - 1];
-    setRedoStack((r) => [...r, content]);
+    setRedoStack((r) => [content, ...r]);
     setHistory((h) => h.slice(0, -1));
     setContent(prev);
-    iframeRef.current?.contentWindow?.postMessage(
-      { type: "VLEARNIN_APPLY_CONTENT", content: prev },
-      window.location.origin,
-    );
+    saveDraftSiteContent(prev);
+    postToFrame({ type: "VLEARNIN_APPLY_CONTENT", content: prev });
   };
 
   const handleRedo = () => {
     if (redoStack.length === 0) return;
-    const next = redoStack[redoStack.length - 1];
+    const next = redoStack[0];
     setHistory((h) => [...h, content]);
-    setRedoStack((r) => r.slice(0, -1));
+    setRedoStack((r) => r.slice(1));
     setContent(next);
-    iframeRef.current?.contentWindow?.postMessage(
-      { type: "VLEARNIN_APPLY_CONTENT", content: next },
-      window.location.origin,
-    );
+    saveDraftSiteContent(next);
+    postToFrame({ type: "VLEARNIN_APPLY_CONTENT", content: next });
   };
 
-  const toggleSelectMode = (enabled: boolean) => {
-    setSelectMode(enabled);
-    iframeRef.current?.contentWindow?.postMessage(
-      { type: "VLEARNIN_SET_SELECT_MODE", enabled },
-      window.location.origin,
-    );
-  };
-
-  const handleSaveDraft = async () => {
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem("vlearnin_site_content_draft", JSON.stringify(content));
-    }
-    try {
-      await adminFetch("/admin/editor/draft", {
-        method: "PUT",
-        body: JSON.stringify({ pageKey: "site_content", contentJson: content }),
-      });
-    } catch {
-      // local draft saved
-    }
-    setFeedback("Draft saved (synchronized with Manual Website Editor).");
+  const handleSaveDraft = () => {
+    saveDraftSiteContent(content);
+    setDraftDirty(false);
+    setLastSavedAt(new Date().toLocaleTimeString());
+    setFeedback("Draft saved (public website remains unchanged until Publish).");
   };
 
   const handlePublish = async () => {
-    await persistSiteContent(content);
-    try {
-      await adminFetch("/admin/editor/publish", {
-        method: "POST",
-        body: JSON.stringify({
-          pageKey: "site_content",
-          key: "site_content",
-          section: "global",
-          content,
-          summary: `Published ${activePage} changes from Visual Editor`,
-        }),
-      });
-      const r = await adminFetch<{ versions: any[] }>("/admin/editor/pages");
-      setVersions(r.versions || []);
-    } catch {
-      // published locally
-    }
-    setFeedback("Published live to VLearnin website!");
+    const res = await publishSiteContentWithVersion(content, `Visual Publish (${activePage})`);
+    setVersions(loadSiteVersions());
+    setDraftDirty(false);
+    setLastSavedAt(new Date().toLocaleTimeString());
+    setFeedback(
+      res.remoteSynced
+        ? "Published live to Firestore & public website!"
+        : "Published live to public website!",
+    );
   };
 
-  const handleUploadImage = async (file: File | null) => {
+  const pageBlocks: VisualBlock[] = content.customBlocks?.[activePage] || [];
+  const selectedBlock = selectedEl?.blockId
+    ? pageBlocks.find((b) => b.id === selectedEl.blockId) || null
+    : null;
+
+  const updateBlock = (blockId: string, updater: (b: VisualBlock) => VisualBlock) => {
+    const nextBlocks = pageBlocks.map((b) => (b.id === blockId ? updater(b) : b));
+    applyDraftChange({
+      ...content,
+      customBlocks: { ...(content.customBlocks || {}), [activePage]: nextBlocks },
+    });
+  };
+
+  const addComponentToPage = (compType: string) => {
+    const def = COMPONENT_LIBRARY.find((c) => c.type === compType);
+    if (!def) return;
+    const blk = def.defaultBlock();
+    const nextBlocks = [...pageBlocks, blk];
+    applyDraftChange({
+      ...content,
+      customBlocks: { ...(content.customBlocks || {}), [activePage]: nextBlocks },
+    });
+    setSelectedEl({ blockId: blk.id, path: `customBlocks.${activePage}.${blk.id}`, tagName: blk.type, styles: blk.style });
+    setFeedback(`Added "${def.label}" to ${activePage}.`);
+  };
+
+  const moveBlock = (blockId: string, dir: -1 | 1) => {
+    const idx = pageBlocks.findIndex((b) => b.id === blockId);
+    if (idx < 0) return;
+    const target = idx + dir;
+    if (target < 0 || target >= pageBlocks.length) return;
+    const next = [...pageBlocks];
+    const [moved] = next.splice(idx, 1);
+    next.splice(target, 0, moved);
+    applyDraftChange({
+      ...content,
+      customBlocks: { ...(content.customBlocks || {}), [activePage]: next },
+    });
+  };
+
+  const duplicateBlock = (blockId: string) => {
+    const idx = pageBlocks.findIndex((b) => b.id === blockId);
+    if (idx < 0) return;
+    const copy: VisualBlock = {
+      ...structuredClone(pageBlocks[idx]),
+      id: `blk-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    };
+    const next = [...pageBlocks];
+    next.splice(idx + 1, 0, copy);
+    applyDraftChange({
+      ...content,
+      customBlocks: { ...(content.customBlocks || {}), [activePage]: next },
+    });
+  };
+
+  const deleteBlock = (blockId: string) => {
+    const next = pageBlocks.filter((b) => b.id !== blockId);
+    applyDraftChange({
+      ...content,
+      customBlocks: { ...(content.customBlocks || {}), [activePage]: next },
+    });
+    setSelectedEl(null);
+  };
+
+  const updateElementStyle = (key: string, value: string) => {
+    if (selectedBlock) {
+      updateBlock(selectedBlock.id, (b) => ({
+        ...b,
+        style: { ...(b.style || {}), [key]: value },
+      }));
+      return;
+    }
+    if (selectedEl?.path) {
+      const prevStyles = content.elementStyles?.[selectedEl.path] || {};
+      applyDraftChange({
+        ...content,
+        elementStyles: {
+          ...(content.elementStyles || {}),
+          [selectedEl.path]: { ...prevStyles, [key]: value },
+        },
+      });
+    }
+    postToFrame({ type: "VLEARNIN_APPLY_INLINE_STYLE", styles: { [key]: value } });
+    setSelectedEl((prev: any) =>
+      prev ? { ...prev, styles: { ...(prev.styles || {}), [key]: value } } : prev,
+    );
+  };
+
+  const handleMediaUpload = async (file: File | null) => {
     if (!file) return;
     setUploading(true);
     try {
-      const buf = await file.arrayBuffer();
-      const bytes = new Uint8Array(buf);
-      let bin = "";
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      const res = await adminFetch<{ asset: { publicUrl: string } }>("/media/admin/upload", {
+      const cloudUrl = await uploadAssetToCloudStorage(file, "editor");
+      let finalUrl = cloudUrl || "";
+      if (!finalUrl && shouldUseDemoMode()) {
+        finalUrl = file.type.startsWith("video/")
+          ? await saveVideoToIdb(file)
+          : await new Promise<string>((resolve) => {
+              const r = new FileReader();
+              r.onload = () => resolve(String(r.result || ""));
+              r.readAsDataURL(file);
+            });
+      }
+      const res = await adminFetch<{ asset: any }>("/media/admin/upload", {
         method: "POST",
         body: JSON.stringify({
           fileName: file.name,
           mimeType: file.type || "image/jpeg",
-          base64: btoa(bin),
+          dataUrl: finalUrl,
+          category: file.type.startsWith("video/") ? "video" : "image",
         }),
       });
-      if (selectedEl?.path) {
-        pushContent(setValueByPath(content, selectedEl.path, res.asset.publicUrl));
-      }
-      iframeRef.current?.contentWindow?.postMessage(
-        { type: "VLEARNIN_REPLACE_IMAGE", src: res.asset.publicUrl },
-        window.location.origin,
-      );
-      setSelectedEl((prev: any) => (prev ? { ...prev, src: res.asset.publicUrl } : prev));
-      setFeedback(`Uploaded & applied ${file.name}`);
-    } catch (err) {
-      setFeedback(err instanceof Error ? err.message : "Upload failed");
+      if (res.asset) setMedia((prev) => [res.asset, ...prev]);
+      setFeedback(`Uploaded "${file.name}".`);
+    } catch {
+      setFeedback("Media upload failed.");
     } finally {
       setUploading(false);
     }
   };
 
-  if (!authorized) return <div className="min-h-screen bg-[#FAF9F6]" />;
+  if (!authorized) {
+    return (
+      <div className="min-h-screen bg-[#10264A] flex items-center justify-center text-white text-sm">
+        Loading VLearnin Live Visual Website Editor...
+      </div>
+    );
+  }
 
-  const frameWidth =
-    device === "mobile" ? "390px" : device === "tablet" ? "820px" : "100%";
+  const iframeWidth =
+    device === "mobile" ? "390px" : device === "tablet" ? "768px" : "100%";
 
   return (
-    <div className="h-screen flex flex-col bg-[#F7F8FA] text-[#10264A] overflow-hidden">
-      {/* Top Webflow/Framer Toolbar */}
-      <header className="h-14 bg-white border-b border-[#E1E6EC] px-4 flex items-center justify-between gap-3 shrink-0">
+    <div className="h-screen flex flex-col bg-[#0F172A] text-white overflow-hidden">
+      {/* Top Toolbar */}
+      <header className="h-14 bg-[#10264A] border-b border-white/10 px-4 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3">
-          <Link
-            href="/admin/dashboard"
-            className="px-3 py-1.5 rounded-lg border border-[#E1E6EC] text-xs font-semibold text-[#10264A] hover:bg-[#FAF9F6]"
+          <a
+            href="/admin/dashboard/"
+            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold"
           >
-            â† Exit Editor
-          </Link>
+            ← Admin Studio
+          </a>
           <select
             value={activePage}
             onChange={(e) => {
-              setSelectedEl(null);
               setActivePage(e.target.value);
+              setSelectedEl(null);
             }}
-            className="px-3 py-1.5 rounded-lg border border-[#D8E2EE] text-xs font-semibold bg-white"
+            className="px-3 py-1.5 rounded-lg bg-[#17324D] border border-white/20 text-xs font-semibold text-white"
           >
-            {PUBLIC_PAGES.map((p) => (
-              <option key={p.path} value={p.path}>
-                {p.label} ({p.path})
+            {EDITOR_PAGES_REGISTRY.map((p) => (
+              <option key={p.route} value={p.route}>
+                {p.group}: {p.label} ({p.route})
               </option>
             ))}
           </select>
         </div>
 
-        {/* Viewport & Mode */}
-        <div className="hidden md:flex items-center gap-1.5 bg-[#FAF9F6] border border-[#E1E6EC] rounded-lg p-1">
+        {/* Viewport & Undo/Redo */}
+        <div className="hidden md:flex items-center gap-1.5 bg-[#17324D] p-1 rounded-lg border border-white/10">
           <button
             type="button"
             onClick={() => setDevice("desktop")}
-            className={`p-1.5 rounded cursor-pointer ${device === "desktop" ? "bg-white shadow-xs text-[#2463A6]" : "text-[#526477]"}`}
-            title="Desktop"
+            className={`p-1.5 rounded cursor-pointer ${device === "desktop" ? "bg-[#2463A6]" : "text-white/70"}`}
+            title="Desktop View"
           >
             <Monitor className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={() => setDevice("tablet")}
-            className={`p-1.5 rounded cursor-pointer ${device === "tablet" ? "bg-white shadow-xs text-[#2463A6]" : "text-[#526477]"}`}
-            title="Tablet"
+            className={`p-1.5 rounded cursor-pointer ${device === "tablet" ? "bg-[#2463A6]" : "text-white/70"}`}
+            title="Tablet View"
           >
             <Tablet className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={() => setDevice("mobile")}
-            className={`p-1.5 rounded cursor-pointer ${device === "mobile" ? "bg-white shadow-xs text-[#2463A6]" : "text-[#526477]"}`}
-            title="Mobile"
+            className={`p-1.5 rounded cursor-pointer ${device === "mobile" ? "bg-[#2463A6]" : "text-white/70"}`}
+            title="Mobile View"
           >
             <Smartphone className="w-4 h-4" />
           </button>
-          <span className="text-[#E1E6EC] mx-1">|</span>
-          <button
-            type="button"
-            onClick={() => setZoom(zoom === 100 ? 75 : 100)}
-            className="px-2 py-1 text-[11px] font-mono font-semibold text-[#526477] cursor-pointer"
-          >
-            {zoom}%
+          <span className="w-px h-4 bg-white/15 mx-1" />
+          <button type="button" onClick={handleUndo} disabled={history.length === 0} className="p-1.5 rounded hover:bg-white/10 disabled:opacity-30 cursor-pointer" title="Undo">
+            <Undo2 className="w-4 h-4" />
           </button>
-          <span className="text-[#E1E6EC] mx-1">|</span>
-          <button
-            type="button"
-            onClick={() => toggleSelectMode(true)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold cursor-pointer ${
-              selectMode ? "bg-[#2463A6] text-white" : "text-[#526477]"
-            }`}
-          >
-            <MousePointer className="w-3.5 h-3.5" /> Select
+          <button type="button" onClick={handleRedo} disabled={redoStack.length === 0} className="p-1.5 rounded hover:bg-white/10 disabled:opacity-30 cursor-pointer" title="Redo">
+            <Redo2 className="w-4 h-4" />
           </button>
+          <span className="w-px h-4 bg-white/15 mx-1" />
           <button
             type="button"
-            onClick={() => toggleSelectMode(false)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold cursor-pointer ${
-              !selectMode ? "bg-[#17324D] text-white" : "text-[#526477]"
-            }`}
+            onClick={() => {
+              const next = !selectMode;
+              setSelectMode(next);
+              postToFrame({ type: "VLEARNIN_SET_SELECT_MODE", enabled: next });
+            }}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer ${selectMode ? "bg-[#C49A59] text-[#10264A]" : "text-white/80"}`}
           >
-            <Eye className="w-3.5 h-3.5" /> Preview
+            {selectMode ? <MousePointer className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            <span>{selectMode ? "Edit Mode" : "Preview Mode"}</span>
           </button>
         </div>
 
-        {/* Actions */}
+        {/* Save Draft / Publish / Manual Switch */}
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleUndo}
-            disabled={history.length === 0}
-            className="p-1.5 rounded-lg border border-[#E1E6EC] disabled:opacity-40 cursor-pointer"
-            title="Undo"
+          {draftDirty && (
+            <span className="hidden lg:inline-block px-2 py-0.5 rounded bg-[#FFFBEB] text-[#B45309] text-[10px] font-bold">
+              Unsaved Draft
+            </span>
+          )}
+          {lastSavedAt && !draftDirty && (
+            <span className="hidden lg:inline-block text-[10px] text-white/60">
+              Saved {lastSavedAt}
+            </span>
+          )}
+          <a
+            href="/admin/manual-editor/"
+            className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold"
           >
-            <Undo2 className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={handleRedo}
-            disabled={redoStack.length === 0}
-            className="p-1.5 rounded-lg border border-[#E1E6EC] disabled:opacity-40 cursor-pointer"
-            title="Redo"
-          >
-            <Redo2 className="w-4 h-4" />
-          </button>
-          <Link
-            href="/admin/manual-editor"
-            className="hidden sm:inline-flex px-3 py-1.5 rounded-lg border border-[#D8E2EE] text-xs font-semibold text-[#2463A6] hover:bg-[#F1F6FB]"
-          >
-            Manual Editor
-          </Link>
+            <Code2 className="w-3.5 h-3.5" />
+            <span>Manual Editor</span>
+          </a>
           <button
             type="button"
             onClick={handleSaveDraft}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D8E2EE] text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#17324D] border border-white/20 hover:bg-white/10 text-xs font-semibold cursor-pointer"
           >
-            <Save className="w-3.5 h-3.5 text-[#2463A6]" /> Save Draft
+            <Save className="w-3.5 h-3.5 text-[#C49A59]" />
+            <span>Save Draft</span>
           </button>
           <button
             type="button"
             onClick={handlePublish}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#2463A6] hover:bg-[#17324D] text-white text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#15803D] hover:bg-[#166534] text-xs font-bold cursor-pointer"
           >
-            <CheckCircle2 className="w-3.5 h-3.5" /> Publish
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>Publish Changes</span>
           </button>
         </div>
       </header>
 
       {feedback && (
-        <div className="bg-[#ECFDF3] border-b border-[#BBF7D0] px-4 py-2 text-xs font-semibold text-[#15803D] flex items-center justify-between">
+        <div className="bg-[#15803D] text-white text-xs px-4 py-1.5 flex items-center justify-between shrink-0">
           <span>{feedback}</span>
-          <button type="button" onClick={() => setFeedback("")} className="cursor-pointer">
-            <X className="w-3.5 h-3.5" />
+          <button type="button" onClick={() => setFeedback("")} className="underline cursor-pointer">
+            Dismiss
           </button>
         </div>
       )}
 
-      {/* 3-Pane Studio Workspace */}
+      {/* Main 3-Pane Studio */}
       <div className="flex-1 flex min-h-0">
-        {/* Left Panel */}
-        <aside className="w-64 bg-white border-r border-[#E1E6EC] flex flex-col shrink-0">
-          <div className="grid grid-cols-5 border-b border-[#E1E6EC] p-1 gap-1">
+        {/* Left Sidebar */}
+        <aside className="w-72 bg-[#17324D] border-r border-white/10 flex flex-col shrink-0">
+          <div className="grid grid-cols-6 border-b border-white/10 text-[10px] font-semibold">
             {[
-              { id: "pages", icon: LayoutTemplate, label: "Pages" },
-              { id: "layers", icon: Layers, label: "Sections" },
-              { id: "media", icon: ImageIcon, label: "Media" },
-              { id: "styles", icon: Palette, label: "Styles" },
-              { id: "history", icon: History, label: "History" },
+              { id: "pages", label: "Pages", icon: LayoutGrid },
+              { id: "layers", label: "Layers", icon: Layers },
+              { id: "components", label: "Blocks", icon: Plus },
+              { id: "media", label: "Media", icon: ImageIcon },
+              { id: "styles", label: "Styles", icon: Palette },
+              { id: "history", label: "History", icon: History },
             ].map((t) => {
               const Icon = t.icon;
               return (
@@ -354,159 +423,171 @@ export default function AdminVisualEditorPage() {
                   key={t.id}
                   type="button"
                   onClick={() => setLeftTab(t.id as any)}
-                  title={t.label}
-                  className={`py-2 rounded flex items-center justify-center cursor-pointer ${
-                    leftTab === t.id ? "bg-[#F1F6FB] text-[#2463A6]" : "text-[#526477]"
-                  }`}
+                  className={`py-2.5 flex flex-col items-center gap-1 cursor-pointer ${leftTab === t.id ? "bg-[#10264A] text-[#C49A59]" : "text-white/70 hover:text-white"}`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{t.label}</span>
                 </button>
               );
             })}
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
-            {leftTab === "pages" && (
-              <div className="space-y-1">
-                <p className="font-bold uppercase tracking-wider text-[10px] text-[#718096] mb-2">
-                  Website Pages
+          <div className="flex-1 overflow-y-auto p-3 space-y-2 text-xs">
+            {leftTab === "pages" &&
+              EDITOR_PAGES_REGISTRY.map((p) => (
+                <button
+                  key={p.route}
+                  type="button"
+                  onClick={() => {
+                    setActivePage(p.route);
+                    setSelectedEl(null);
+                  }}
+                  className={`w-full text-left px-3 py-2 rounded-lg cursor-pointer ${activePage === p.route ? "bg-[#2463A6] text-white font-semibold" : "text-white/80 hover:bg-white/10"}`}
+                >
+                  <div>{p.label}</div>
+                  <div className="text-[10px] text-white/50 font-mono">{p.route}</div>
+                </button>
+              ))}
+
+            {leftTab === "layers" && (
+              <div className="space-y-1.5">
+                <p className="text-[10px] uppercase tracking-wider text-white/60 font-bold">Page Structure ({activePage})</p>
+                {["Header & Navigation", "Hero Banner Section", "Course & Domain Sections", "Footer"].map((sec) => (
+                  <div key={sec} className="px-3 py-2 rounded-lg bg-white/5 text-white/85">
+                    {sec}
+                  </div>
+                ))}
+                <p className="text-[10px] uppercase tracking-wider text-[#C49A59] font-bold pt-2">
+                  Custom Added Blocks ({pageBlocks.length})
                 </p>
-                {PUBLIC_PAGES.map((p) => (
+                {pageBlocks.map((b, i) => (
                   <button
-                    key={p.path}
+                    key={b.id}
                     type="button"
-                    onClick={() => setActivePage(p.path)}
-                    className={`w-full text-left px-3 py-2 rounded-lg font-medium cursor-pointer ${
-                      activePage === p.path
-                        ? "bg-[#F1F6FB] text-[#2463A6] font-semibold"
-                        : "text-[#526477] hover:bg-[#FAF9F6]"
-                    }`}
+                    onClick={() => setSelectedEl({ blockId: b.id, path: `customBlocks.${activePage}.${b.id}`, tagName: b.type, styles: b.style })}
+                    className={`w-full text-left px-3 py-2 rounded-lg cursor-pointer ${selectedBlock?.id === b.id ? "bg-[#C49A59] text-[#10264A] font-bold" : "bg-white/10 text-white"}`}
                   >
-                    {p.label}
+                    {i + 1}. {b.type.toUpperCase()}
                   </button>
                 ))}
               </div>
             )}
 
-            {leftTab === "layers" && (
+            {leftTab === "components" && (
               <div className="space-y-2">
-                <p className="font-bold uppercase tracking-wider text-[10px] text-[#718096]">
-                  Editable Sections
-                </p>
-                {[
-                  { label: "Brand Header & Utility Bar", path: "header.ctaLabel" },
-                  { label: "Hero Campaign Slides", path: "heroBanners.0.headlineWhite" },
-                  { label: "Welcome to VLearnin Intro", path: "brandIntro.heading" },
-                  { label: "Domains Section", path: "domainsSection.heading" },
-                  { label: "Footer & Contact Info", path: "brand.address" },
-                ].map((sec) => (
-                  <button
-                    key={sec.path}
-                    type="button"
-                    onClick={() =>
-                      setSelectedEl({
-                        path: sec.path,
-                        tagName: "section-field",
-                        text: "",
-                        styles: {},
-                      })
-                    }
-                    className="w-full text-left px-3 py-2 rounded-lg border border-[#E1E6EC] hover:border-[#2463A6] text-[#10264A] font-medium cursor-pointer"
-                  >
-                    {sec.label}
-                  </button>
-                ))}
+                <p className="text-[10px] uppercase tracking-wider text-white/60 font-bold">Click to Add Component to Page</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {COMPONENT_LIBRARY.map((comp) => (
+                    <button
+                      key={comp.type}
+                      type="button"
+                      onClick={() => addComponentToPage(comp.type)}
+                      className="p-2.5 rounded-lg bg-white/10 hover:bg-[#2463A6] text-left space-y-1 cursor-pointer transition-colors"
+                    >
+                      <Plus className="w-3.5 h-3.5 text-[#C49A59]" />
+                      <div className="font-semibold text-[11px]">{comp.label}</div>
+                      <div className="text-[9px] text-white/60">{comp.category}</div>
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
             {leftTab === "media" && (
               <div className="space-y-3">
-                <label className="w-full py-2 px-3 rounded-lg bg-[#17324D] text-white font-semibold flex items-center justify-center gap-1.5 cursor-pointer">
-                  <Upload className="w-3.5 h-3.5 text-[#C49A59]" />
-                  <span>{uploading ? "Uploading..." : "Upload Image"}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => handleUploadImage(e.target.files?.[0] || null)}
-                  />
+                <label className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#C49A59] text-[#10264A] font-bold cursor-pointer">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{uploading ? "Uploading..." : "Upload Image / Video"}</span>
+                  <input type="file" accept="image/*,video/mp4,video/webm" className="hidden" onChange={(e) => handleMediaUpload(e.target.files?.[0] || null)} />
                 </label>
-                <div className="space-y-2">
-                  {["/images/hero-1.jpg", "/images/hero-2.jpg", "/images/hero-3.jpg", "/images/domain-analytics.jpg", ...media.map((m) => m.publicUrl)].map(
-                    (url, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => {
-                          if (selectedEl?.path) {
-                            pushContent(setValueByPath(content, selectedEl.path, url));
-                          }
-                          iframeRef.current?.contentWindow?.postMessage(
-                            { type: "VLEARNIN_REPLACE_IMAGE", src: url },
-                            window.location.origin,
-                          );
-                        }}
-                        className="w-full text-left p-2 rounded-lg border border-[#E1E6EC] hover:border-[#2463A6] truncate text-[11px] cursor-pointer"
-                      >
-                        {url}
-                      </button>
-                    ),
-                  )}
+                <div className="grid grid-cols-2 gap-2">
+                  {media.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        if (selectedBlock) {
+                          updateBlock(selectedBlock.id, (b) => ({
+                            ...b,
+                            content: { ...b.content, src: m.publicUrl, image: m.publicUrl },
+                          }));
+                        } else {
+                          postToFrame({ type: "VLEARNIN_REPLACE_IMAGE", src: m.publicUrl, alt: m.altText });
+                        }
+                      }}
+                      className="rounded-lg overflow-hidden border border-white/20 hover:border-[#C49A59] cursor-pointer"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={m.publicUrl} alt={m.altText || "Media"} className="w-full h-16 object-cover" />
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
 
             {leftTab === "styles" && (
               <div className="space-y-3">
-                <p className="font-bold uppercase tracking-wider text-[10px] text-[#718096]">
-                  Global VLearnin Theme
-                </p>
-                <div className="p-3 rounded-lg bg-[#FAF9F6] border border-[#E1E6EC] space-y-2">
-                  <p className="font-semibold">Brand Name</p>
-                  <input
-                    value={content.brand.name}
+                <p className="text-[10px] uppercase tracking-wider text-[#C49A59] font-bold">Global Design Settings</p>
+                {[
+                  { key: "primaryColor", label: "Primary Navy" },
+                  { key: "secondaryColor", label: "Professional Blue" },
+                  { key: "accentColor", label: "Muted Gold Accent" },
+                  { key: "backgroundColor", label: "Page Background" },
+                ].map((c) => (
+                  <div key={c.key} className="flex items-center justify-between">
+                    <span>{c.label}</span>
+                    <input
+                      type="color"
+                      value={(content.globalStyles as any)?.[c.key] || "#10264A"}
+                      onChange={(e) =>
+                        applyDraftChange({
+                          ...content,
+                          globalStyles: { ...(content.globalStyles as any), [c.key]: e.target.value },
+                        })
+                      }
+                      className="w-8 h-7 rounded cursor-pointer bg-transparent"
+                    />
+                  </div>
+                ))}
+                <div>
+                  <label className="block text-[11px] mb-1">Heading Font</label>
+                  <select
+                    value={content.globalStyles?.headingFont || "Manrope"}
                     onChange={(e) =>
-                      pushContent(setValueByPath(content, "brand.name", e.target.value))
+                      applyDraftChange({
+                        ...content,
+                        globalStyles: { ...(content.globalStyles as any), headingFont: e.target.value },
+                      })
                     }
-                    className="w-full px-2.5 py-1.5 rounded border border-[#D8E2EE] bg-white"
-                  />
-                  <p className="font-semibold pt-1">Tagline</p>
-                  <input
-                    value={content.brand.tagline}
-                    onChange={(e) =>
-                      pushContent(setValueByPath(content, "brand.tagline", e.target.value))
-                    }
-                    className="w-full px-2.5 py-1.5 rounded border border-[#D8E2EE] bg-white"
-                  />
+                    className="w-full px-2.5 py-1.5 rounded bg-[#10264A] border border-white/20 text-xs"
+                  >
+                    <option value="Manrope">Manrope</option>
+                    <option value="DM Sans">DM Sans</option>
+                    <option value="Inter">Inter</option>
+                    <option value="Georgia">Georgia</option>
+                  </select>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => pushContent(DEFAULT_SITE_CONTENT)}
-                  className="w-full py-2 rounded-lg border border-[#D8E2EE] text-[#2463A6] font-semibold cursor-pointer"
-                >
-                  Restore Default VLearnin Theme
-                </button>
               </div>
             )}
 
             {leftTab === "history" && (
               <div className="space-y-2">
+                <p className="text-[10px] uppercase tracking-wider text-white/60 font-bold">Published Versions</p>
                 {versions.length === 0 ? (
-                  <p className="text-[#526477]">No published versions yet.</p>
+                  <p className="text-white/60">No published snapshots yet.</p>
                 ) : (
                   versions.map((v) => (
-                    <div key={v.id} className="p-2.5 rounded-lg border border-[#E1E6EC] space-y-1">
-                      <p className="font-bold">{v.versionCode}</p>
-                      <p className="text-[11px] text-[#526477]">{v.summary}</p>
+                    <div key={v.id} className="p-2.5 rounded-lg bg-white/10 space-y-1.5">
+                      <div className="font-semibold">{v.label}</div>
                       <button
                         type="button"
-                        onClick={async () => {
-                          await adminFetch(`/admin/editor/restore/${v.id}`, { method: "POST" });
-                          setFeedback(`Restored ${v.versionCode}`);
+                        onClick={() => {
+                          applyDraftChange(v.content);
+                          setFeedback(`Restored "${v.label}" into draft.`);
                         }}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2463A6] cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#C49A59] text-[#10264A] text-[10px] font-bold cursor-pointer"
                       >
-                        <RotateCcw className="w-3 h-3" /> Restore
+                        <RotateCcw className="w-3 h-3" /> Restore Version
                       </button>
                     </div>
                   ))
@@ -516,149 +597,286 @@ export default function AdminVisualEditorPage() {
           </div>
         </aside>
 
-        {/* Center Live Website Iframe Canvas */}
-        <main className="flex-1 bg-[#EAECEF] p-4 sm:p-6 overflow-auto flex justify-center">
+        {/* Centre Live Website Canvas */}
+        <main className="flex-1 bg-[#1E293B] flex flex-col items-center p-4 overflow-auto">
+          {selectedEl && (
+            <div className="mb-2 bg-[#10264A] border border-[#C49A59]/50 rounded-full px-4 py-1.5 flex items-center gap-2 text-xs shadow-lg">
+              <span className="font-mono text-[#C49A59] font-bold">
+                {selectedBlock ? selectedBlock.type.toUpperCase() : selectedEl.tagName}
+              </span>
+              {selectedBlock && (
+                <>
+                  <button type="button" onClick={() => moveBlock(selectedBlock.id, -1)} className="p-1 hover:bg-white/10 rounded cursor-pointer" title="Move Up">
+                    <ArrowUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button type="button" onClick={() => moveBlock(selectedBlock.id, 1)} className="p-1 hover:bg-white/10 rounded cursor-pointer" title="Move Down">
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </button>
+                  <button type="button" onClick={() => duplicateBlock(selectedBlock.id)} className="p-1 hover:bg-white/10 rounded cursor-pointer" title="Duplicate">
+                    <Copy className="w-3.5 h-3.5" />
+                  </button>
+                  <button type="button" onClick={() => deleteBlock(selectedBlock.id)} className="p-1 hover:bg-[#FEF2F2]/20 text-red-400 rounded cursor-pointer" title="Delete">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </>
+              )}
+              {selectedEl.path && !selectedBlock && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const hidden = content.hiddenPaths || [];
+                    const nextHidden = hidden.includes(selectedEl.path)
+                      ? hidden.filter((p) => p !== selectedEl.path)
+                      : [...hidden, selectedEl.path];
+                    applyDraftChange({ ...content, hiddenPaths: nextHidden });
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 cursor-pointer"
+                >
+                  <EyeOff className="w-3 h-3" /> Toggle Hide
+                </button>
+              )}
+            </div>
+          )}
+
           <div
-            className="bg-white shadow-xl border border-[#D8E2EE] transition-all overflow-hidden"
-            style={{
-              width: frameWidth,
-              height: "100%",
-              transform: `scale(${zoom / 100})`,
-              transformOrigin: "top center",
-            }}
+            className="bg-white rounded-[12px] overflow-hidden shadow-2xl border border-white/20 transition-all flex-1 w-full"
+            style={{ maxWidth: iframeWidth }}
           >
             <iframe
               ref={iframeRef}
-              title="VLearnin Live Website Editor Canvas"
+              key={activePage}
               src={`${activePage}?vlearnin_editor=1`}
+              title="VLearnin Live Website Preview"
               className="w-full h-full border-0"
-              onLoad={() => {
-                iframeRef.current?.contentWindow?.postMessage(
-                  { type: "VLEARNIN_APPLY_CONTENT", content },
-                  window.location.origin,
-                );
-                iframeRef.current?.contentWindow?.postMessage(
-                  { type: "VLEARNIN_SET_SELECT_MODE", enabled: selectMode },
-                  window.location.origin,
-                );
-              }}
             />
+          </div>
+
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+            <span className="text-white/60">Quick Add to Page:</span>
+            {["heading", "text", "feature-card", "discount-banner", "image", "button"].map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => addComponentToPage(t)}
+                className="px-2.5 py-1 rounded bg-white/10 hover:bg-[#2463A6] text-white font-semibold cursor-pointer"
+              >
+                + {t}
+              </button>
+            ))}
           </div>
         </main>
 
-        {/* Right Contextual Properties Inspector */}
-        <aside className="w-72 bg-white border-l border-[#E1E6EC] p-4 overflow-y-auto space-y-4 shrink-0 text-xs">
-          <div className="pb-3 border-b border-[#E1E6EC]">
-            <h2 className="font-bold text-sm text-[#10264A]">Element Properties</h2>
-            <p className="text-[11px] text-[#526477]">
-              {selectedEl
-                ? `Selected: <${selectedEl.tagName}>`
-                : "Click any heading, text, button, or image on the live website."}
-            </p>
+        {/* Right Properties Panel */}
+        <aside className="w-80 bg-[#17324D] border-l border-white/10 flex flex-col shrink-0">
+          <div className="grid grid-cols-4 border-b border-white/10 text-[10px] font-semibold">
+            {[
+              { id: "content", label: "Content" },
+              { id: "typography", label: "Type" },
+              { id: "design", label: "Design" },
+              { id: "effects", label: "Motion" },
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setRightTab(t.id as any)}
+                className={`py-2.5 cursor-pointer ${rightTab === t.id ? "bg-[#10264A] text-[#C49A59]" : "text-white/70 hover:text-white"}`}
+              >
+                {t.label}
+              </button>
+            ))}
           </div>
 
-          {selectedEl && (
-            <div className="space-y-4">
-              {selectedEl.path && (
-                <div className="p-2.5 rounded-lg bg-[#F1F6FB] border border-[#D8E2EE]">
-                  <p className="text-[10px] font-bold uppercase text-[#2463A6]">Bound Content Key</p>
-                  <p className="font-mono text-[11px] truncate">{selectedEl.path}</p>
-                </div>
-              )}
-
-              {/* Text Editing */}
-              {selectedEl.tagName !== "img" && (
-                <div className="space-y-2">
-                  <label className="block font-semibold">Text Content</label>
-                  <textarea
-                    rows={3}
-                    value={selectedEl.text || ""}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setSelectedEl({ ...selectedEl, text: val });
-                      if (selectedEl.path) {
-                        pushContent(setValueByPath(content, selectedEl.path, val));
-                      }
-                    }}
-                    className="w-full p-2.5 rounded-lg border border-[#D8E2EE]"
-                  />
-                </div>
-              )}
-
-              {/* Image Editing */}
-              {(selectedEl.tagName === "img" || selectedEl.src) && (
-                <div className="space-y-2">
-                  <label className="block font-semibold">Image Source URL</label>
-                  <input
-                    value={selectedEl.src || ""}
-                    onChange={(e) => {
-                      const src = e.target.value;
-                      setSelectedEl({ ...selectedEl, src });
-                      if (selectedEl.path) {
-                        pushContent(setValueByPath(content, selectedEl.path, src));
-                      }
-                      iframeRef.current?.contentWindow?.postMessage(
-                        { type: "VLEARNIN_REPLACE_IMAGE", src },
-                        window.location.origin,
-                      );
-                    }}
-                    className="w-full px-2.5 py-2 rounded-lg border border-[#D8E2EE]"
-                  />
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D8E2EE] font-semibold cursor-pointer">
-                    <Upload className="w-3.5 h-3.5 text-[#2463A6]" />
-                    <span>Upload New Image</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => handleUploadImage(e.target.files?.[0] || null)}
-                    />
-                  </label>
-                </div>
-              )}
-
-              {/* Typography & Colors */}
-              <div className="space-y-2 pt-2 border-t border-[#E1E6EC]">
-                <label className="block font-semibold">Typography &amp; Color</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <span className="text-[10px] text-[#526477]">Font Size</span>
-                    <input
-                      placeholder="e.g. 24px"
-                      defaultValue={selectedEl.styles?.fontSize || ""}
-                      onBlur={(e) =>
-                        iframeRef.current?.contentWindow?.postMessage(
-                          {
-                            type: "VLEARNIN_APPLY_INLINE_STYLE",
-                            styles: { fontSize: e.target.value },
-                          },
-                          window.location.origin,
-                        )
-                      }
-                      className="w-full px-2 py-1.5 rounded border border-[#D8E2EE]"
-                    />
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+            {!selectedEl ? (
+              <p className="text-white/65 leading-relaxed">
+                Click any heading, paragraph, button, image, card, or added block in the live website preview to edit its content, typography, background, layout, and animations.
+              </p>
+            ) : (
+              <>
+                {rightTab === "content" && (
+                  <div className="space-y-3">
+                    {selectedBlock ? (
+                      Object.entries(selectedBlock.content || {}).map(([k, val]) =>
+                        typeof val === "string" ? (
+                          <div key={k}>
+                            <label className="block text-[11px] uppercase text-white/60 mb-1">{k}</label>
+                            <textarea
+                              rows={val.length > 60 ? 3 : 1}
+                              value={val}
+                              onChange={(e) =>
+                                updateBlock(selectedBlock.id, (b) => ({
+                                  ...b,
+                                  content: { ...b.content, [k]: e.target.value },
+                                }))
+                              }
+                              className="w-full px-3 py-2 rounded-lg bg-[#10264A] border border-white/20 text-xs text-white"
+                            />
+                          </div>
+                        ) : null,
+                      )
+                    ) : (
+                      <>
+                        {selectedEl.path && (
+                          <div>
+                            <label className="block text-[11px] uppercase text-[#C49A59] mb-1">
+                              Bound Field ({selectedEl.path})
+                            </label>
+                            <textarea
+                              rows={3}
+                              value={selectedEl.text || ""}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setSelectedEl({ ...selectedEl, text: val });
+                                applyDraftChange(setValueByPath(content, selectedEl.path, val));
+                              }}
+                              className="w-full px-3 py-2 rounded-lg bg-[#10264A] border border-white/20 text-xs text-white"
+                            />
+                          </div>
+                        )}
+                        {selectedEl.src && (
+                          <div>
+                            <label className="block text-[11px] uppercase text-white/60 mb-1">Image URL</label>
+                            <input
+                              value={selectedEl.src}
+                              onChange={(e) => {
+                                setSelectedEl({ ...selectedEl, src: e.target.value });
+                                postToFrame({ type: "VLEARNIN_REPLACE_IMAGE", src: e.target.value });
+                              }}
+                              className="w-full px-3 py-2 rounded-lg bg-[#10264A] border border-white/20 text-xs text-white"
+                            />
+                          </div>
+                        )}
+                      </>
+                    )}
                   </div>
-                  <div>
-                    <span className="text-[10px] text-[#526477]">Text Color</span>
-                    <input
-                      type="color"
-                      defaultValue="#10264A"
-                      onChange={(e) =>
-                        iframeRef.current?.contentWindow?.postMessage(
-                          {
-                            type: "VLEARNIN_APPLY_INLINE_STYLE",
-                            styles: { color: e.target.value },
-                          },
-                          window.location.origin,
-                        )
-                      }
-                      className="w-full h-8 rounded border border-[#D8E2EE]"
-                    />
+                )}
+
+                {rightTab === "typography" && (
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-[11px] text-white/70 mb-1">Text Colour</label>
+                      <input
+                        type="color"
+                        value={selectedEl.styles?.color || "#10264A"}
+                        onChange={(e) => updateElementStyle("color", e.target.value)}
+                        className="w-full h-9 rounded cursor-pointer bg-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-white/70 mb-1">Font Family</label>
+                      <select
+                        onChange={(e) => updateElementStyle("fontFamily", e.target.value)}
+                        className="w-full px-3 py-2 rounded bg-[#10264A] border border-white/20 text-xs"
+                      >
+                        <option value="Manrope, sans-serif">Manrope</option>
+                        <option value="DM Sans, sans-serif">DM Sans</option>
+                        <option value="Georgia, serif">Georgia</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-white/70 mb-1">Font Size (e.g. 32px)</label>
+                      <input
+                        defaultValue={selectedEl.styles?.fontSize || "16px"}
+                        onBlur={(e) => updateElementStyle("fontSize", e.target.value)}
+                        className="w-full px-3 py-2 rounded bg-[#10264A] border border-white/20 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-white/70 mb-1">Alignment</label>
+                      <div className="grid grid-cols-3 gap-1">
+                        {["left", "center", "right"].map((a) => (
+                          <button
+                            key={a}
+                            type="button"
+                            onClick={() => updateElementStyle("textAlign", a)}
+                            className="py-1.5 rounded bg-white/10 hover:bg-[#2463A6] capitalize cursor-pointer"
+                          >
+                            {a}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            </div>
-          )}
+                )}
+
+                {rightTab === "design" && (
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-[11px] text-white/70 mb-1">Background Colour</label>
+                      <input
+                        type="color"
+                        onChange={(e) => updateElementStyle("backgroundColor", e.target.value)}
+                        className="w-full h-9 rounded cursor-pointer bg-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-white/70 mb-1">Border Radius (e.g. 16px)</label>
+                      <input
+                        defaultValue={selectedEl.styles?.borderRadius || "12px"}
+                        onBlur={(e) => updateElementStyle("borderRadius", e.target.value)}
+                        className="w-full px-3 py-2 rounded bg-[#10264A] border border-white/20 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-white/70 mb-1">Padding (e.g. 24px)</label>
+                      <input
+                        defaultValue={selectedEl.styles?.padding || "16px"}
+                        onBlur={(e) => updateElementStyle("padding", e.target.value)}
+                        className="w-full px-3 py-2 rounded bg-[#10264A] border border-white/20 text-xs"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {rightTab === "effects" && (
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-[11px] text-white/70 mb-1">Animation Preset</label>
+                      <select
+                        value={selectedBlock?.animation || "fade-in"}
+                        onChange={(e) => {
+                          if (selectedBlock) {
+                            updateBlock(selectedBlock.id, (b) => ({ ...b, animation: e.target.value }));
+                          }
+                        }}
+                        className="w-full px-3 py-2 rounded bg-[#10264A] border border-white/20 text-xs"
+                      >
+                        <option value="fade-in">Fade In</option>
+                        <option value="slide-up">Slide Up</option>
+                        <option value="slide-down">Slide Down</option>
+                        <option value="scale">Scale Reveal</option>
+                        <option value="none">None</option>
+                      </select>
+                    </div>
+                    {selectedBlock && (
+                      <div>
+                        <label className="block text-[11px] text-white/70 mb-1">Responsive Visibility</label>
+                        {["desktop", "tablet", "mobile"].map((dev) => {
+                          const hidden = (selectedBlock.hiddenOn || []).includes(dev);
+                          return (
+                            <label key={dev} className="flex items-center gap-2 py-1 capitalize">
+                              <input
+                                type="checkbox"
+                                checked={hidden}
+                                onChange={(e) => {
+                                  const prev = selectedBlock.hiddenOn || [];
+                                  const next = e.target.checked
+                                    ? [...prev, dev]
+                                    : prev.filter((d) => d !== dev);
+                                  updateBlock(selectedBlock.id, (b) => ({ ...b, hiddenOn: next }));
+                                }}
+                              />
+                              <span>Hide on {dev}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </aside>
       </div>
     </div>

@@ -5,12 +5,14 @@ import {
   DEFAULT_SITE_CONTENT,
   SiteContent,
   getValueByPath,
+  loadDraftSiteContent,
   loadLocalSiteContent,
   loadRemoteSiteContent,
   persistSiteContent,
   resetPersistedSiteContent,
   setValueByPath,
 } from "@/lib/site-content";
+import { CustomBlocksZone } from "./CustomBlocksZone";
 
 interface SiteContentContextValue {
   content: SiteContent;
@@ -38,22 +40,28 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
 
   useEffect(() => {
-    setContent(loadLocalSiteContent());
-    loadRemoteSiteContent().then((remote) => {
-      if (remote) setContent(remote);
-    });
-
-    const onUpdated = () => {
-      setContent(loadLocalSiteContent());
-    };
-    window.addEventListener("vlearnin:content-updated", onUpdated);
-
     const isEditorFrame =
       typeof window !== "undefined" &&
       window.location.search.includes("vlearnin_editor=1") &&
       window.self !== window.top;
 
+    if (isEditorFrame) {
+      setContent(loadDraftSiteContent());
+    } else {
+      setContent(loadLocalSiteContent());
+      loadRemoteSiteContent().then((remote) => {
+        if (remote) setContent(remote);
+      });
+    }
+
+    const onUpdated = () => {
+      setContent(isEditorFrame ? loadDraftSiteContent() : loadLocalSiteContent());
+    };
+    window.addEventListener("vlearnin:content-updated", onUpdated);
+    window.addEventListener("vlearnin:draft-updated", onUpdated);
+
     let selectedEl: HTMLElement | null = null;
+    let hoveredEl: HTMLElement | null = null;
     let selectModeEnabled = isEditorFrame;
 
     const onMessage = (event: MessageEvent) => {
@@ -80,13 +88,26 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
       }
     };
 
+    const onMouseOver = (e: MouseEvent) => {
+      if (!isEditorFrame || !selectModeEnabled) return;
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const editable =
+        (target.closest("[data-block-id],[data-editable-path]") as HTMLElement | null) ||
+        (target.closest("h1,h2,h3,h4,p,a,button,img,video,section") as HTMLElement | null);
+      if (!editable || editable === selectedEl) return;
+      if (hoveredEl && hoveredEl !== selectedEl) hoveredEl.style.outline = "";
+      hoveredEl = editable;
+      hoveredEl.style.outline = "1px dashed #C49A59";
+    };
+
     const onClick = (e: MouseEvent) => {
       if (!isEditorFrame || !selectModeEnabled) return;
       const target = e.target as HTMLElement | null;
       if (!target) return;
       const editable =
-        (target.closest("[data-editable-path]") as HTMLElement | null) ||
-        (target.closest("h1,h2,h3,h4,p,a,button,img,section") as HTMLElement | null) ||
+        (target.closest("[data-block-id],[data-editable-path]") as HTMLElement | null) ||
+        (target.closest("h1,h2,h3,h4,p,a,button,img,video,section") as HTMLElement | null) ||
         target;
       e.preventDefault();
       e.stopPropagation();
@@ -105,6 +126,7 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
         {
           type: "VLEARNIN_ELEMENT_SELECTED",
           payload: {
+            blockId: editable.getAttribute("data-block-id") || "",
             path: editable.getAttribute("data-editable-path") || "",
             tagName: editable.tagName.toLowerCase(),
             text: editable.innerText?.slice(0, 500) || "",
@@ -129,13 +151,16 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
     if (isEditorFrame) {
       setEditMode(true);
       window.addEventListener("message", onMessage);
+      document.addEventListener("mouseover", onMouseOver, true);
       document.addEventListener("click", onClick, true);
     }
 
     return () => {
       window.removeEventListener("vlearnin:content-updated", onUpdated);
+      window.removeEventListener("vlearnin:draft-updated", onUpdated);
       if (isEditorFrame) {
         window.removeEventListener("message", onMessage);
+        document.removeEventListener("mouseover", onMouseOver, true);
         document.removeEventListener("click", onClick, true);
       }
     };

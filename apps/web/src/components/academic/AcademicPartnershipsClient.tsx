@@ -80,7 +80,7 @@ const DELIVERY_STEPS = [
   {
     step: "Step 3",
     title: "Classroom & Lab Sessions",
-    desc: "30 hours of hands-on training on live datasets.",
+    desc: "Structured hands-on training on live datasets.",
   },
   {
     step: "Step 4",
@@ -125,7 +125,7 @@ export function AcademicPartnershipsClient() {
       officialEmail: "",
       phone: "",
       interestedProgrammes: [],
-      estimatedBatchSize: "30–50",
+      estimatedBatchSize: "30â€“50",
       message: "",
       consent: undefined as unknown as true,
       website: "",
@@ -165,7 +165,7 @@ export function AcademicPartnershipsClient() {
             Empowering Colleges to Build <span className="italic">Industry-Ready Graduates</span>
           </h1>
           <p className="text-base sm:text-lg text-white/80 mt-3 max-w-2xl leading-relaxed">
-            30-hour value-added certifications delivered on campus across Karnataka.
+            value-added certifications delivered on campus across Karnataka.
           </p>
           <div className="mt-8 flex flex-wrap gap-4">
             <a
@@ -205,7 +205,7 @@ export function AcademicPartnershipsClient() {
             {[
               {
                 title: "NEP & Add-On Alignment",
-                desc: "Modular 30-hour tracks built for semester schedules and electives.",
+                desc: "Modular practical tracks built for semester schedules and electives.",
               },
               {
                 title: "Capstone-Driven Delivery",

@@ -1,50 +1,84 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Calendar, Copy, Plus, Trash2 } from "lucide-react";
+import Image from "next/image";
+import {
+  Archive,
+  CheckCircle2,
+  Copy,
+  Eye,
+  FileText,
+  GripVertical,
+  Plus,
+  Send,
+  Trash2,
+  Upload,
+  Video,
+} from "lucide-react";
 import { AdminShell, AdminStatusBadge } from "@/components/admin/AdminShell";
+import { SmartVideo } from "@/components/SmartVideo";
 import { adminFetch } from "@/lib/admin-auth";
+import { COURSE_IMAGE_MAP } from "@/lib/api";
+import { shouldUseDemoMode } from "@/lib/demo-store";
+import { saveVideoToIdb } from "@/lib/media-idb";
+import { uploadAssetToCloudStorage } from "@/lib/firebase-sync";
+
+const STEPS = [
+  "01 · Course Identity",
+  "02 · Course Visuals",
+  "03 · Curriculum Modules",
+  "04 · Lessons & Videos",
+  "05 · Course Preview",
+  "06 · Publish Course",
+];
+
+const CATEGORIES = [
+  { id: "ai-business-intelligence", name: "AI & Business Intelligence" },
+  { id: "corporate-finance-capital-markets", name: "Corporate Finance & Capital Markets" },
+  { id: "digital-marketing-creative-media", name: "Digital Marketing & Creative Media" },
+];
 
 export default function AdminCoursesPage() {
   const [courses, setCourses] = useState<any[]>([]);
-  const [batches, setBatches] = useState<any[]>([]);
-  const [mentors, setMentors] = useState<any[]>([]);
-  const [tab, setTab] = useState<"courses" | "batches">("courses");
-  const [showAddCourse, setShowAddCourse] = useState(false);
-  const [showAddBatch, setShowAddBatch] = useState(false);
-  const [courseForm, setCourseForm] = useState({
+  const [selectedId, setSelectedId] = useState<string>("");
+  const [step, setStep] = useState(0);
+  const [newCourseTitle, setNewCourseTitle] = useState("");
+  const [newModuleTitle, setNewModuleTitle] = useState("");
+  const [dragModuleIdx, setDragModuleIdx] = useState<number | null>(null);
+
+  const [identity, setIdentity] = useState({
     title: "",
-    slug: "",
-    durationHours: 30,
+    categoryId: CATEGORIES[0].id,
     summary: "",
     overview: "",
-    idealFor: "B.Com, BBA, BCA & MBA Students",
-    feeDisplay: "Contact Admissions",
+    durationHours: 30,
+    feeAmount: 5000,
+    idealFor: "",
+    eligibility: "",
+    level: "Beginner",
+    outcomesText: "",
   });
-  const [batchForm, setBatchForm] = useState({
-    courseId: "",
-    batchCode: "",
-    name: "",
-    learningMode: "Classroom (Rajajinagar)",
-    schedule: "Sat & Sun · 10:00 AM – 1:00 PM",
-    capacity: 25,
-    status: "UPCOMING",
-    mentorId: "",
+
+  const [lessonForm, setLessonForm] = useState({
+    moduleId: "",
+    title: "",
+    lessonType: "VIDEO",
+    description: "",
+    videoUrl: "",
+    resourceUrl: "",
+    durationSeconds: 600,
   });
+
+  const [uploading, setUploading] = useState(false);
   const [feedback, setFeedback] = useState("");
 
-  const load = async () => {
+  const loadCourses = async () => {
     try {
-      const [cRes, bRes, mRes] = await Promise.all([
-        adminFetch<{ courses: any[] }>("/admin/courses-full"),
-        adminFetch<{ batches: any[] }>("/admin/batches"),
-        adminFetch<{ mentors: any[] }>("/admin/mentors"),
-      ]);
-      setCourses(cRes.courses || []);
-      setBatches(bRes.batches || []);
-      setMentors(mRes.mentors || []);
-      if (!batchForm.courseId && cRes.courses?.[0]?.id) {
-        setBatchForm((prev) => ({ ...prev, courseId: cRes.courses[0].id }));
+      const res = await adminFetch<{ courses: any[] }>("/admin/courses");
+      const list = res.courses || [];
+      setCourses(list);
+      if (list.length > 0 && (!selectedId || !list.some((c) => c.id === selectedId))) {
+        setSelectedId(list[0].id);
       }
     } catch {
       // ignore
@@ -52,84 +86,232 @@ export default function AdminCoursesPage() {
   };
 
   useEffect(() => {
-    load();
+    loadCourses();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const selected = courses.find((c) => c.id === selectedId) || courses[0] || null;
+
+  useEffect(() => {
+    if (selected) {
+      setIdentity({
+        title: selected.title || "",
+        categoryId: selected.categoryId || CATEGORIES[0].id,
+        summary: selected.summary || "",
+        overview: selected.overview || "",
+        durationHours: Number(selected.durationHours || 30),
+        feeAmount: Number(selected.feeAmount ?? 5000),
+        idealFor: selected.idealFor || "",
+        eligibility: selected.eligibility || "",
+        level: selected.level || "Beginner",
+        outcomesText: Array.isArray(selected.outcomes)
+          ? selected.outcomes.map((o: any) => o.description || o).join("\n")
+          : "",
+      });
+      setLessonForm((prev) => ({
+        ...prev,
+        moduleId: selected.modules?.[0]?.id || "",
+      }));
+    }
+  }, [selected?.id]);
+
   const handleCreateCourse = async (e: React.FormEvent) => {
     e.preventDefault();
-    try {
-      await adminFetch("/admin/courses-full", {
-        method: "POST",
-        body: JSON.stringify(courseForm),
-      });
-      setShowAddCourse(false);
-      setCourseForm({
-        title: "",
-        slug: "",
-        durationHours: 30,
-        summary: "",
-        overview: "",
-        idealFor: "B.Com, BBA, BCA & MBA Students",
-        feeDisplay: "Contact Admissions",
-      });
-      setFeedback("Course created successfully.");
-      await load();
-    } catch (err) {
-      setFeedback(err instanceof Error ? err.message : "Could not create course");
-    }
-  };
-
-  const togglePublish = async (c: any) => {
-    const nextStatus = c.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED";
-    await adminFetch(`/admin/courses-full/${c.id}`, {
-      method: "PATCH",
-      body: JSON.stringify({ status: nextStatus }),
+    if (!newCourseTitle.trim()) return;
+    const res = await adminFetch<{ course: any }>("/admin/courses", {
+      method: "POST",
+      body: JSON.stringify({
+        title: newCourseTitle.trim(),
+        categoryId: CATEGORIES[0].id,
+        summary: "Industry-aligned certification programme with hands-on projects.",
+        feeAmount: 5000,
+        level: "Beginner",
+      }),
     });
-    setFeedback(`Course "${c.title}" marked as ${nextStatus}.`);
-    await load();
+    setNewCourseTitle("");
+    if (res.course?.id) setSelectedId(res.course.id);
+    setFeedback("New course draft created.");
+    await loadCourses();
   };
 
-  const handleDuplicate = async (id: string) => {
-    await adminFetch(`/admin/courses-full/${id}/duplicate`, { method: "POST" });
-    setFeedback("Course duplicated as draft.");
-    await load();
+  const handleUpdateCourse = async (patch: any, msg = "Course updated.") => {
+    if (!selected) return;
+    await adminFetch(`/admin/courses/${selected.id}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    });
+    setFeedback(msg);
+    await loadCourses();
   };
 
-  const handleCreateBatch = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAssetUpload = async (
+    file: File | null,
+    target: "thumbnail" | "banner" | "promoVideo" | "lessonVideo" | "lessonPdf",
+  ) => {
+    if (!file || !selected) return;
+    setUploading(true);
     try {
-      await adminFetch("/admin/batches", {
-        method: "POST",
-        body: JSON.stringify({
-          ...batchForm,
-          capacity: Number(batchForm.capacity),
-          mentorId: batchForm.mentorId || undefined,
-        }),
-      });
-      setShowAddBatch(false);
-      setFeedback("Batch created successfully.");
-      await load();
+      // Attempt Firebase Cloud Storage first for cross-device persistence
+      const cloudUrl = await uploadAssetToCloudStorage(
+        file,
+        target === "lessonVideo" || target === "promoVideo" ? "videos" : "images",
+      );
+
+      let finalUrl = cloudUrl || "";
+      if (!finalUrl && shouldUseDemoMode()) {
+        if (target === "lessonVideo" || target === "promoVideo") {
+          finalUrl = await saveVideoToIdb(file);
+        } else {
+          finalUrl = await new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ""));
+            reader.readAsDataURL(file);
+          });
+        }
+      } else if (!finalUrl) {
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        const res = await adminFetch<{ asset: { publicUrl: string } }>("/media/admin/upload", {
+          method: "POST",
+          body: JSON.stringify({
+            fileName: file.name,
+            mimeType: file.type || "application/octet-stream",
+            base64: btoa(bin),
+            category: target,
+          }),
+        });
+        finalUrl = res.asset.publicUrl;
+      }
+
+      if (target === "thumbnail") {
+        await handleUpdateCourse({ imageUrl: finalUrl }, "Course thumbnail updated.");
+      } else if (target === "banner") {
+        await handleUpdateCourse({ bannerImageUrl: finalUrl }, "Course banner updated.");
+      } else if (target === "promoVideo") {
+        await handleUpdateCourse({ promoVideoUrl: finalUrl }, "Promotional video updated.");
+      } else if (target === "lessonVideo") {
+        const cleanTitle = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ").trim();
+        setLessonForm((prev) => ({
+          ...prev,
+          lessonType: "VIDEO",
+          title: prev.title.trim() ? prev.title : cleanTitle,
+          videoUrl: finalUrl,
+        }));
+        setFeedback(`Video "${file.name}" ready. Click "Add Lesson" to save it.`);
+      } else {
+        setLessonForm((prev) => ({
+          ...prev,
+          lessonType: "PDF",
+          resourceUrl: finalUrl,
+        }));
+        setFeedback(`Study material "${file.name}" attached.`);
+      }
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : "Could not create batch");
+      setFeedback(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploading(false);
     }
   };
 
-  const handleDeleteBatch = async (id: string) => {
-    await adminFetch(`/admin/batches/${id}`, { method: "DELETE" });
-    setFeedback("Batch deleted.");
-    await load();
+  const handleAddModule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selected || !newModuleTitle.trim()) return;
+    await adminFetch(`/admin/v3/courses/${selected.id}/modules`, {
+      method: "POST",
+      body: JSON.stringify({ title: newModuleTitle.trim(), durationHours: 6 }),
+    });
+    setNewModuleTitle("");
+    setFeedback("Module added.");
+    await loadCourses();
+  };
+
+  const handleDuplicateModule = async (m: any) => {
+    if (!selected) return;
+    await adminFetch(`/admin/v3/courses/${selected.id}/modules`, {
+      method: "POST",
+      body: JSON.stringify({
+        title: `${m.title} (Copy)`,
+        durationHours: m.durationHours || 6,
+        summary: m.summary || "",
+        lessons: (m.lessons || []).map((l: any) => ({ ...l, id: `les-${Date.now()}-${Math.random()}` })),
+      }),
+    });
+    setFeedback(`Duplicated "${m.title}".`);
+    await loadCourses();
+  };
+
+  const handleDeleteModule = async (moduleId: string) => {
+    await adminFetch(`/admin/v3/modules/${moduleId}`, { method: "DELETE" });
+    setFeedback("Module removed.");
+    await loadCourses();
+  };
+
+  const handleDropModule = async (targetIdx: number) => {
+    if (dragModuleIdx === null || dragModuleIdx === targetIdx || !selected) return;
+    const mods = [...(selected.modules || [])];
+    const [moved] = mods.splice(dragModuleIdx, 1);
+    mods.splice(targetIdx, 0, moved);
+    setDragModuleIdx(null);
+    await adminFetch(`/admin/v3/courses/${selected.id}/modules/reorder`, {
+      method: "POST",
+      body: JSON.stringify({ moduleIds: mods.map((m) => m.id) }),
+    });
+    setFeedback("Module order saved.");
+    await loadCourses();
+  };
+
+  const handleAddLesson = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const modId = lessonForm.moduleId || selected?.modules?.[0]?.id;
+    if (!modId || !lessonForm.title.trim()) return;
+    await adminFetch(`/admin/v3/modules/${modId}/lessons`, {
+      method: "POST",
+      body: JSON.stringify(lessonForm),
+    });
+    setLessonForm({
+      moduleId: modId,
+      title: "",
+      lessonType: "VIDEO",
+      description: "",
+      videoUrl: "",
+      resourceUrl: "",
+      durationSeconds: 600,
+    });
+    setFeedback("Lesson added to curriculum.");
+    await loadCourses();
+  };
+
+  const handleDeleteLesson = async (lessonId: string) => {
+    await adminFetch(`/admin/v3/lessons/${lessonId}`, { method: "DELETE" });
+    setFeedback("Lesson removed.");
+    await loadCourses();
+  };
+
+  const handleSetStatus = async (status: "DRAFT" | "PUBLISHED" | "ARCHIVED") => {
+    if (!selected) return;
+    await adminFetch(`/admin/v3/courses/${selected.id}/status`, {
+      method: "POST",
+      body: JSON.stringify({ status }),
+    });
+    setFeedback(
+      status === "PUBLISHED"
+        ? `"${selected.title}" is now LIVE on the public website and open for student enrollment!`
+        : `Course status updated to ${status}.`,
+    );
+    await loadCourses();
   };
 
   return (
     <AdminShell
-      title="Courses & Batches"
-      subtitle="Manage VLearnin certification programmes, publish status, syllabus, and cohort batches."
+      title="Course Management & 6-Step Builder"
+      subtitle="Create, configure, upload videos, preview, and publish courses directly to the public website."
     >
       {() => (
         <div className="space-y-6">
           {feedback && (
-            <div className="p-3.5 rounded-[12px] bg-[#EFF6FF] border border-[#BFDBFE] text-xs font-semibold text-[#1D4ED8] flex items-center justify-between">
+            <div className="p-3.5 rounded-[12px] bg-[#ECFDF3] border border-[#BBF7D0] text-xs font-semibold text-[#15803D] flex items-center justify-between">
               <span>{feedback}</span>
               <button type="button" onClick={() => setFeedback("")} className="underline cursor-pointer">
                 Dismiss
@@ -137,271 +319,487 @@ export default function AdminCoursesPage() {
             </div>
           )}
 
-          {/* Tabs + Action */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex bg-white border border-[#E1E6EC] rounded-[12px] p-1">
-              <button
-                type="button"
-                onClick={() => setTab("courses")}
-                className={`px-4 py-2 rounded-[9px] text-xs font-semibold cursor-pointer ${
-                  tab === "courses" ? "bg-[#17324D] text-white" : "text-[#526477]"
-                }`}
+          {/* Top Course Selector & Create */}
+          <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
+              <select
+                value={selected?.id || ""}
+                onChange={(e) => setSelectedId(e.target.value)}
+                className="px-3.5 py-2 rounded-[10px] border border-[#D8E2EE] text-xs font-semibold bg-white max-w-md"
               >
-                Courses ({courses.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab("batches")}
-                className={`px-4 py-2 rounded-[9px] text-xs font-semibold cursor-pointer ${
-                  tab === "batches" ? "bg-[#17324D] text-white" : "text-[#526477]"
-                }`}
-              >
-                Batches ({batches.length})
-              </button>
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title} ({c.status})
+                  </option>
+                ))}
+              </select>
+              {selected && <AdminStatusBadge status={selected.status} />}
             </div>
 
-            {tab === "courses" ? (
+            <form onSubmit={handleCreateCourse} className="flex items-center gap-2">
+              <input
+                placeholder="New Course Title..."
+                value={newCourseTitle}
+                onChange={(e) => setNewCourseTitle(e.target.value)}
+                className="px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-xs bg-white"
+              />
               <button
-                type="button"
-                onClick={() => setShowAddCourse((v) => !v)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-[#17324D] text-white text-xs font-semibold cursor-pointer"
+                type="submit"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#17324D] text-white text-xs font-semibold cursor-pointer"
               >
-                <Plus className="w-4 h-4 text-[#C49A59]" />
-                <span>Add Course</span>
+                <Plus className="w-3.5 h-3.5 text-[#C49A59]" />
+                <span>Create Course</span>
               </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setShowAddBatch((v) => !v)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-[#17324D] text-white text-xs font-semibold cursor-pointer"
-              >
-                <Calendar className="w-4 h-4 text-[#C49A59]" />
-                <span>Create Batch</span>
-              </button>
-            )}
+            </form>
           </div>
 
-          {showAddCourse && tab === "courses" && (
-            <form
-              onSubmit={handleCreateCourse}
-              className="bg-white border border-[#2463A6]/40 rounded-[16px] p-6 space-y-4"
-            >
-              <h3 className="text-sm font-bold text-[#10264A]">Create New Certification Course</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <input
-                  required
-                  placeholder="Course Title *"
-                  value={courseForm.title}
-                  onChange={(e) => setCourseForm({ ...courseForm, title: e.target.value })}
-                  className="px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-sm"
-                />
-                <input
-                  required
-                  placeholder="URL Slug (e.g. python-analytics) *"
-                  value={courseForm.slug}
-                  onChange={(e) => setCourseForm({ ...courseForm, slug: e.target.value })}
-                  className="px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-sm"
-                />
-                <input
-                  type="number"
-                  placeholder="Duration Hours"
-                  value={courseForm.durationHours}
-                  onChange={(e) =>
-                    setCourseForm({ ...courseForm, durationHours: Number(e.target.value) })
-                  }
-                  className="px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-sm"
-                />
-              </div>
-              <textarea
-                rows={2}
-                placeholder="Short Summary"
-                value={courseForm.summary}
-                onChange={(e) => setCourseForm({ ...courseForm, summary: e.target.value })}
-                className="w-full px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-sm"
-              />
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-[10px] bg-[#2463A6] text-white text-xs font-semibold cursor-pointer"
-                >
-                  Save Course
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowAddCourse(false)}
-                  className="px-4 py-2 rounded-[10px] border border-[#D8E2EE] text-xs font-semibold cursor-pointer"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
+          {/* 6-Step Navigation */}
+          <div className="flex flex-wrap gap-2">
+            {STEPS.map((label, idx) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => setStep(idx)}
+                className={`px-4 py-2 rounded-[10px] text-xs font-semibold cursor-pointer transition-colors ${
+                  step === idx
+                    ? "bg-[#17324D] text-white"
+                    : "bg-white border border-[#E1E6EC] text-[#526477] hover:bg-[#FAF9F6]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
 
-          {showAddBatch && tab === "batches" && (
-            <form
-              onSubmit={handleCreateBatch}
-              className="bg-white border border-[#2463A6]/40 rounded-[16px] p-6 space-y-4"
-            >
-              <h3 className="text-sm font-bold text-[#10264A]">Create Course Batch</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <select
-                  required
-                  value={batchForm.courseId}
-                  onChange={(e) => setBatchForm({ ...batchForm, courseId: e.target.value })}
-                  className="px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-sm bg-white"
-                >
-                  {courses.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.title}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  required
-                  placeholder="Batch Code (e.g. VLN-AI-2026-W2)"
-                  value={batchForm.batchCode}
-                  onChange={(e) => setBatchForm({ ...batchForm, batchCode: e.target.value })}
-                  className="px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-sm"
-                />
-                <input
-                  required
-                  placeholder="Batch Name"
-                  value={batchForm.name}
-                  onChange={(e) => setBatchForm({ ...batchForm, name: e.target.value })}
-                  className="px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-sm"
-                />
-                <input
-                  placeholder="Schedule"
-                  value={batchForm.schedule}
-                  onChange={(e) => setBatchForm({ ...batchForm, schedule: e.target.value })}
-                  className="px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-sm"
-                />
-                <input
-                  type="number"
-                  placeholder="Capacity"
-                  value={batchForm.capacity}
-                  onChange={(e) => setBatchForm({ ...batchForm, capacity: Number(e.target.value) })}
-                  className="px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-sm"
-                />
-                <select
-                  value={batchForm.mentorId}
-                  onChange={(e) => setBatchForm({ ...batchForm, mentorId: e.target.value })}
-                  className="px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-sm bg-white"
-                >
-                  <option value="">Assign Mentor (optional)</option>
-                  {mentors.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.fullName}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-[10px] bg-[#2463A6] text-white text-xs font-semibold cursor-pointer"
-                >
-                  Create Batch
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowAddBatch(false)}
-                  className="px-4 py-2 rounded-[10px] border border-[#D8E2EE] text-xs font-semibold cursor-pointer"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
-
-          {tab === "courses" ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {courses.map((c) => (
-                <div
-                  key={c.id}
-                  className="bg-white border border-[#E1E6EC] rounded-[16px] p-5 flex flex-col justify-between gap-4"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#2463A6]">
-                          {c.category?.name || "Programme"}
-                        </p>
-                        <h3 className="text-base font-bold text-[#10264A] mt-0.5">{c.title}</h3>
-                      </div>
-                      <AdminStatusBadge status={c.status} />
+          {selected && (
+            <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-6">
+              {/* STEP 1: COURSE IDENTITY */}
+              {step === 0 && (
+                <div className="space-y-4 max-w-2xl">
+                  <h3 className="text-base font-bold text-[#10264A]">Step 1 · Course Identity</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#10264A] mb-1">Course Name</label>
+                      <input
+                        value={identity.title}
+                        onChange={(e) => setIdentity({ ...identity, title: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm"
+                      />
                     </div>
-                    <p className="text-xs text-[#526477] mt-2 line-clamp-2">{c.summary}</p>
-                    <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-[#526477]">
-                      <span>{c.durationHours} Hours</span>
-                      <span>· {c.modules?.length || 0} Modules</span>
-                      <span>· {c._count?.enrollments || 0} Enrollments</span>
-                      <span>· {c._count?.certificates || 0} Certificates</span>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#10264A] mb-1">Category</label>
+                      <select
+                        value={identity.categoryId}
+                        onChange={(e) => setIdentity({ ...identity, categoryId: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm bg-white"
+                      >
+                        {CATEGORIES.map((c) => (
+                          <option key={c.id} value={c.id}>{c.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#10264A] mb-1">Course Fee (₹)</label>
+                      <input
+                        type="number"
+                        value={identity.feeAmount}
+                        onChange={(e) => setIdentity({ ...identity, feeAmount: Number(e.target.value) })}
+                        className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#10264A] mb-1">Duration (Hours)</label>
+                      <input
+                        type="number"
+                        value={identity.durationHours}
+                        onChange={(e) => setIdentity({ ...identity, durationHours: Number(e.target.value) })}
+                        className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#10264A] mb-1">Course Level</label>
+                      <select
+                        value={identity.level}
+                        onChange={(e) => setIdentity({ ...identity, level: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm bg-white"
+                      >
+                        <option value="Beginner">Beginner</option>
+                        <option value="Intermediate">Intermediate</option>
+                        <option value="Advanced">Advanced</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#10264A] mb-1">Eligibility / Ideal For</label>
+                      <input
+                        value={identity.idealFor}
+                        onChange={(e) => setIdentity({ ...identity, idealFor: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm"
+                      />
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#E1E6EC]">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#10264A] mb-1">Short Description</label>
+                    <textarea
+                      rows={2}
+                      value={identity.summary}
+                      onChange={(e) => setIdentity({ ...identity, summary: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#10264A] mb-1">Detailed Overview</label>
+                    <textarea
+                      rows={3}
+                      value={identity.overview}
+                      onChange={(e) => setIdentity({ ...identity, overview: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleUpdateCourse({
+                        title: identity.title,
+                        categoryId: identity.categoryId,
+                        summary: identity.summary,
+                        overview: identity.overview,
+                        durationHours: identity.durationHours,
+                        durationLabel: `${identity.durationHours} Hours`,
+                        feeAmount: identity.feeAmount,
+                        idealFor: identity.idealFor,
+                        eligibility: identity.eligibility,
+                        level: identity.level,
+                      })
+                    }
+                    className="px-5 py-2.5 rounded-[10px] bg-[#17324D] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Save Course Identity
+                  </button>
+                </div>
+              )}
+
+              {/* STEP 2: COURSE VISUALS */}
+              {step === 1 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                  <div className="space-y-4">
+                    <h3 className="text-base font-bold text-[#10264A]">Step 2 · Course Visuals &amp; Promo Media</h3>
+                    <div className="flex flex-wrap gap-3">
+                      <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-[#17324D] text-white text-xs font-semibold cursor-pointer">
+                        <Upload className="w-4 h-4 text-[#C49A59]" />
+                        <span>{uploading ? "Uploading..." : "Upload Thumbnail"}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handleAssetUpload(e.target.files?.[0] || null, "thumbnail")}
+                        />
+                      </label>
+                      <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] border border-[#D8E2EE] text-[#10264A] text-xs font-semibold cursor-pointer">
+                        <Upload className="w-4 h-4 text-[#2463A6]" />
+                        <span>Upload Banner Image</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handleAssetUpload(e.target.files?.[0] || null, "banner")}
+                        />
+                      </label>
+                      <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] border border-[#D8E2EE] text-[#10264A] text-xs font-semibold cursor-pointer">
+                        <Video className="w-4 h-4 text-[#C49A59]" />
+                        <span>Upload Promo Video</span>
+                        <input
+                          type="file"
+                          accept="video/mp4,video/webm"
+                          className="hidden"
+                          onChange={(e) => handleAssetUpload(e.target.files?.[0] || null, "promoVideo")}
+                        />
+                      </label>
+                    </div>
+                    {selected.promoVideoUrl && (
+                      <SmartVideo
+                        src={selected.promoVideoUrl}
+                        className="w-full rounded-[12px] border border-[#E1E6EC] bg-black"
+                      />
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#526477]">Course Card Preview</p>
+                    <div className="relative aspect-[16/9] rounded-[14px] overflow-hidden border border-[#E1E6EC]">
+                      <Image
+                        src={selected.imageUrl || COURSE_IMAGE_MAP[selected.slug] || "/images/course-ai-commerce.jpg"}
+                        alt={selected.title}
+                        fill
+                        className="object-cover"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 3: CURRICULUM MODULES (WITH DRAG & DROP REORDER + DUPLICATE) */}
+              {step === 2 && (
+                <div className="space-y-4">
+                  <h3 className="text-base font-bold text-[#10264A]">
+                    Step 3 · Curriculum Modules (Drag &amp; Drop to Reorder)
+                  </h3>
+                  <form onSubmit={handleAddModule} className="flex gap-2">
+                    <input
+                      required
+                      placeholder="New Module Title..."
+                      value={newModuleTitle}
+                      onChange={(e) => setNewModuleTitle(e.target.value)}
+                      className="flex-1 max-w-md px-3.5 py-2 rounded-[10px] border border-[#D8E2EE] text-xs"
+                    />
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-[10px] bg-[#2463A6] text-white text-xs font-semibold cursor-pointer"
+                    >
+                      Add Module
+                    </button>
+                  </form>
+                  <div className="space-y-2">
+                    {(selected.modules || []).map((m: any, idx: number) => (
+                      <div
+                        key={m.id}
+                        draggable
+                        onDragStart={() => setDragModuleIdx(idx)}
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={() => handleDropModule(idx)}
+                        className="p-4 rounded-[12px] bg-[#FAF9F6] border border-[#E1E6EC] flex items-center justify-between gap-3 cursor-move"
+                      >
+                        <div className="flex items-center gap-3">
+                          <GripVertical className="w-4 h-4 text-[#718096]" />
+                          <div>
+                            <p className="text-sm font-bold text-[#10264A]">
+                              Module {m.moduleNumber || idx + 1}: {m.title}
+                            </p>
+                            <p className="text-xs text-[#526477]">
+                              {(m.lessons || []).length} lessons · {m.durationHours || 6}h
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleDuplicateModule(m)}
+                            className="p-1.5 rounded-lg border border-[#D8E2EE] bg-white text-[#2463A6] cursor-pointer"
+                            title="Duplicate Module"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteModule(m.id)}
+                            className="p-1.5 rounded-lg border border-[#FECACA] bg-white text-[#B91C1C] cursor-pointer"
+                            title="Delete Module"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 4: LESSONS & VIDEOS */}
+              {step === 3 && (
+                <div className="space-y-5">
+                  <h3 className="text-base font-bold text-[#10264A]">Step 4 · Lesson Videos &amp; Study Materials</h3>
+                  <form onSubmit={handleAddLesson} className="p-4 rounded-[12px] bg-[#FAF9F6] border border-[#E1E6EC] space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <select
+                        value={lessonForm.moduleId || selected.modules?.[0]?.id || ""}
+                        onChange={(e) => setLessonForm({ ...lessonForm, moduleId: e.target.value })}
+                        className="px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-xs bg-white"
+                      >
+                        {(selected.modules || []).map((m: any) => (
+                          <option key={m.id} value={m.id}>
+                            Module {m.moduleNumber}: {m.title}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        required
+                        placeholder="Lesson Title *"
+                        value={lessonForm.title}
+                        onChange={(e) => setLessonForm({ ...lessonForm, title: e.target.value })}
+                        className="px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-xs bg-white"
+                      />
+                      <select
+                        value={lessonForm.lessonType}
+                        onChange={(e) => setLessonForm({ ...lessonForm, lessonType: e.target.value })}
+                        className="px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-xs bg-white"
+                      >
+                        <option value="VIDEO">Recorded Video</option>
+                        <option value="TEXT">Text Lesson</option>
+                        <option value="PDF">PDF Resource</option>
+                      </select>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#D8E2EE] bg-white text-xs font-semibold cursor-pointer">
+                        <Upload className="w-3.5 h-3.5 text-[#2463A6]" />
+                        <span>{uploading ? "Uploading..." : "Upload Video (.mp4/.webm)"}</span>
+                        <input
+                          type="file"
+                          accept="video/mp4,video/webm"
+                          className="hidden"
+                          onChange={(e) => handleAssetUpload(e.target.files?.[0] || null, "lessonVideo")}
+                        />
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#D8E2EE] bg-white text-xs font-semibold cursor-pointer">
+                        <FileText className="w-3.5 h-3.5 text-[#C49A59]" />
+                        <span>Upload PDF</span>
+                        <input
+                          type="file"
+                          accept="application/pdf"
+                          className="hidden"
+                          onChange={(e) => handleAssetUpload(e.target.files?.[0] || null, "lessonPdf")}
+                        />
+                      </label>
+                      <input
+                        placeholder="Or Video/Resource URL"
+                        value={lessonForm.videoUrl}
+                        onChange={(e) => setLessonForm({ ...lessonForm, videoUrl: e.target.value })}
+                        className="flex-1 px-3 py-2 rounded-lg border border-[#D8E2EE] text-xs bg-white"
+                      />
+                      <button
+                        type="submit"
+                        className="px-4 py-2 rounded-[10px] bg-[#17324D] text-white text-xs font-semibold cursor-pointer"
+                      >
+                        Add Lesson
+                      </button>
+                    </div>
+                    {lessonForm.videoUrl && (
+                      <SmartVideo
+                        src={lessonForm.videoUrl}
+                        className="w-full max-w-md rounded-lg border border-[#E1E6EC] bg-black"
+                      />
+                    )}
+                  </form>
+
+                  <div className="space-y-3">
+                    {(selected.modules || []).map((m: any) => (
+                      <div key={m.id} className="border border-[#E1E6EC] rounded-[12px] overflow-hidden">
+                        <div className="px-4 py-2.5 bg-[#FAF9F6] border-b border-[#E1E6EC] text-xs font-bold text-[#10264A]">
+                          Module {m.moduleNumber}: {m.title}
+                        </div>
+                        <div className="divide-y divide-[#E1E6EC]">
+                          {(m.lessons || []).map((l: any) => (
+                            <div key={l.id} className="px-4 py-3 space-y-2 text-xs">
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2.5">
+                                  {l.lessonType === "VIDEO" ? (
+                                    <Video className="w-4 h-4 text-[#2463A6]" />
+                                  ) : (
+                                    <FileText className="w-4 h-4 text-[#C49A59]" />
+                                  )}
+                                  <div>
+                                    <p className="font-semibold text-[#10264A]">{l.title}</p>
+                                    <p className="text-[11px] text-[#526477]">{l.lessonType}</p>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteLesson(l.id)}
+                                  className="p-1.5 text-[#B91C1C] hover:bg-[#FEF2F2] rounded-lg cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                              {l.videoUrl && (
+                                <SmartVideo
+                                  src={l.videoUrl}
+                                  className="w-full max-w-md rounded-lg border border-[#E1E6EC] bg-black"
+                                />
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 5: COURSE PREVIEW */}
+              {step === 4 && (
+                <div className="space-y-4">
+                  <h3 className="text-base font-bold text-[#10264A] flex items-center gap-2">
+                    <Eye className="w-4 h-4 text-[#2463A6]" />
+                    <span>Step 5 · Student-Facing Course Preview</span>
+                  </h3>
+                  <div className="p-6 rounded-[14px] bg-[#FAF9F6] border border-[#E1E6EC] grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    <div className="md:col-span-5 relative aspect-[16/10] rounded-[12px] overflow-hidden border border-[#E1E6EC]">
+                      <Image
+                        src={selected.imageUrl || COURSE_IMAGE_MAP[selected.slug] || "/images/course-ai-commerce.jpg"}
+                        alt={selected.title}
+                        fill
+                        className="object-cover"
+                      />
+                    </div>
+                    <div className="md:col-span-7 space-y-2">
+                      <AdminStatusBadge status={selected.status} />
+                      <h4 className="text-xl font-bold text-[#10264A]">{selected.title}</h4>
+                      <p className="text-xs text-[#526477]">{selected.summary}</p>
+                      <p className="text-xs font-semibold text-[#2463A6]">
+                        {selected.modules?.length || 0} Modules · {selected.durationHours} Hours · ₹{Number(selected.feeAmount ?? 5000).toLocaleString("en-IN")} · {selected.level || "Beginner"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 6: PUBLISH COURSE */}
+              {step === 5 && (
+                <div className="space-y-5 max-w-xl">
+                  <h3 className="text-base font-bold text-[#10264A]">Step 6 · Publish Course</h3>
+                  <div className="p-4 rounded-[12px] bg-[#FAF9F6] border border-[#E1E6EC] space-y-2 text-xs">
+                    <p className="flex items-center gap-2 text-[#15803D] font-semibold">
+                      <CheckCircle2 className="w-4 h-4" /> Course: {selected.title}
+                    </p>
+                    <p className="flex items-center gap-2 text-[#15803D] font-semibold">
+                      <CheckCircle2 className="w-4 h-4" /> Modules Ready: {selected.modules?.length || 0}
+                    </p>
+                    <p className="flex items-center gap-2 text-[#10264A] font-semibold">
+                      Fee: ₹{Number(selected.feeAmount ?? 5000).toLocaleString("en-IN")} · Current Status: {selected.status}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-3">
                     <button
                       type="button"
-                      onClick={() => togglePublish(c)}
-                      className="px-3 py-1.5 rounded-lg border border-[#D8E2EE] text-xs font-semibold text-[#10264A] hover:bg-[#FAF9F6] cursor-pointer"
+                      onClick={() => handleSetStatus("PUBLISHED")}
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-[12px] bg-[#15803D] hover:bg-[#166534] text-white text-xs font-semibold cursor-pointer"
                     >
-                      {c.status === "PUBLISHED" ? "Unpublish" : "Publish"}
+                      <Send className="w-4 h-4" />
+                      <span>Publish Now</span>
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDuplicate(c.id)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#D8E2EE] text-xs font-semibold text-[#2463A6] hover:bg-[#F1F6FB] cursor-pointer"
+                      onClick={() => handleSetStatus("DRAFT")}
+                      className="inline-flex items-center gap-2 px-4 py-3 rounded-[12px] bg-[#17324D] text-white text-xs font-semibold cursor-pointer"
                     >
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Duplicate</span>
+                      <span>Save Draft / Unpublish</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStep(4)}
+                      className="inline-flex items-center gap-2 px-4 py-3 rounded-[12px] border border-[#D8E2EE] text-[#10264A] text-xs font-semibold cursor-pointer"
+                    >
+                      <Eye className="w-4 h-4" />
+                      <span>Preview</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSetStatus("ARCHIVED")}
+                      className="inline-flex items-center gap-2 px-4 py-3 rounded-[12px] border border-[#FECACA] text-[#B91C1C] text-xs font-semibold cursor-pointer"
+                    >
+                      <Archive className="w-4 h-4" />
+                      <span>Archive</span>
                     </button>
                   </div>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <div className="bg-white border border-[#E1E6EC] rounded-[16px] overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#FAF9F6] border-b border-[#E1E6EC] text-[#526477] uppercase tracking-wider">
-                  <tr>
-                    <th className="px-5 py-3.5">Batch</th>
-                    <th className="px-5 py-3.5">Course</th>
-                    <th className="px-5 py-3.5">Mentor</th>
-                    <th className="px-5 py-3.5">Seats</th>
-                    <th className="px-5 py-3.5">Status</th>
-                    <th className="px-5 py-3.5 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E1E6EC]">
-                  {batches.map((b) => (
-                    <tr key={b.id} className="hover:bg-[#FAF9F6]">
-                      <td className="px-5 py-4">
-                        <p className="font-bold text-[#10264A]">{b.name}</p>
-                        <p className="font-mono text-[11px] text-[#2463A6]">{b.batchCode}</p>
-                        <p className="text-[#526477]">{b.schedule || b.learningMode}</p>
-                      </td>
-                      <td className="px-5 py-4 font-medium text-[#10264A]">{b.course?.title}</td>
-                      <td className="px-5 py-4 text-[#526477]">{b.mentor?.fullName || "Unassigned"}</td>
-                      <td className="px-5 py-4 font-mono">
-                        {b._count?.enrollments || 0} / {b.capacity}
-                      </td>
-                      <td className="px-5 py-4">
-                        <AdminStatusBadge status={b.status} />
-                      </td>
-                      <td className="px-5 py-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteBatch(b.id)}
-                          className="p-1.5 text-[#B91C1C] hover:bg-[#FEF2F2] rounded-lg cursor-pointer"
-                          title="Delete Batch"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              )}
             </div>
           )}
         </div>

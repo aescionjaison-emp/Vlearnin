@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "@/components/SafeLink";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Award,
   BookOpen,
@@ -20,6 +20,7 @@ import {
 import { OfficialCourseSeed } from "@vlearnin/shared";
 import { useLeadModal } from "@/components/LeadModalProvider";
 import { enrollInCourse, getStudentMe } from "@/lib/student-auth";
+import { validatePublicDiscountOrReferral } from "@/lib/demo-store";
 
 export function CourseDetailClient({
   course,
@@ -29,37 +30,90 @@ export function CourseDetailClient({
   relatedCourses: OfficialCourseSeed[];
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { openDemoModal, openBrochureModal } = useLeadModal();
   const [openModule, setOpenModule] = useState<number>(1);
   const [enrolling, setEnrolling] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [promoCode, setPromoCode] = useState("");
+  const [promoError, setPromoError] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<{
+    code: string;
+    title: string;
+    discountAmount: number;
+    finalFee: number;
+  } | null>(null);
+  const [paymentConfirmed, setPaymentConfirmed] = useState(false);
   const [enrollStatus, setEnrollStatus] = useState<{
     type: "success" | "error";
     message: string;
   } | null>(null);
 
+  const originalFee = Number((course as any).feeAmount ?? 5000);
+  const discountAmount = appliedPromo?.discountAmount ?? 0;
+  const finalFee = Math.max(0, originalFee - discountAmount);
+
+  useEffect(() => {
+    if (searchParams.get("enroll") === "1") {
+      getStudentMe().then((me) => {
+        if (me?.student) setCheckoutOpen(true);
+      });
+    }
+  }, [searchParams]);
+
   const handlePortalRegister = async () => {
+    setEnrollStatus(null);
+    const me = await getStudentMe();
+    if (!me?.student) {
+      window.location.assign(
+        `/student/login/?redirect=${encodeURIComponent(`/courses/${course.slug}/?enroll=1`)}&enroll=${encodeURIComponent(course.slug)}`,
+      );
+      return;
+    }
+    setCheckoutOpen(true);
+  };
+
+  const handleApplyPromo = () => {
+    setPromoError("");
+    try {
+      const res = validatePublicDiscountOrReferral(promoCode, (course as any).id || course.slug, originalFee);
+      setAppliedPromo({
+        code: res.code,
+        title: res.title,
+        discountAmount: res.discountAmount,
+        finalFee: res.finalFee,
+      });
+    } catch (err) {
+      setAppliedPromo(null);
+      setPromoError(err instanceof Error ? err.message : "Invalid code");
+    }
+  };
+
+  const handleConfirmEnrollment = async () => {
+    if (finalFee > 0 && !paymentConfirmed) {
+      setEnrollStatus({
+        type: "error",
+        message: "Please confirm payment verification to activate your paid enrollment.",
+      });
+      return;
+    }
     setEnrolling(true);
     setEnrollStatus(null);
     try {
-      const me = await getStudentMe();
-      if (!me?.student) {
-        window.location.assign(
-          `/student/login/?redirect=${encodeURIComponent(`/courses/${course.slug}/`)}&enroll=${encodeURIComponent(course.slug)}`,
-        );
-        return;
-      }
-      const res = await enrollInCourse({ courseSlug: course.slug });
+      const res = await enrollInCourse({
+        courseSlug: course.slug,
+        discountCode: appliedPromo?.code,
+        paymentVerified: finalFee === 0 || paymentConfirmed,
+      } as any);
+      setCheckoutOpen(false);
       setEnrollStatus({
         type: "success",
-        message: res.message || `Successfully registered for ${course.title}.`,
+        message: res.message || `Successfully enrolled in ${course.title}.`,
       });
     } catch (err) {
       setEnrollStatus({
         type: "error",
-        message:
-          err instanceof Error
-            ? err.message
-            : "Could not complete registration. Please try again.",
+        message: err instanceof Error ? err.message : "Could not complete enrollment.",
       });
     } finally {
       setEnrolling(false);
@@ -137,6 +191,76 @@ export function CourseDetailClient({
                   Syllabus PDF
                 </button>
               </div>
+              {checkoutOpen && (
+                <div className="mt-4 p-5 rounded-[16px] bg-white text-[#10264A] border-2 border-[#C49A59] space-y-4 shadow-xl">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-base font-bold">Confirm Course Enrollment</h3>
+                    <button type="button" onClick={() => setCheckoutOpen(false)} className="text-xs text-[#526477] underline cursor-pointer">
+                      Close
+                    </button>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <input
+                      placeholder="Discount or Vendor Referral Code (e.g. VLEARNIN20)"
+                      value={promoCode}
+                      onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                      className="flex-1 px-3 py-2 rounded-lg border border-[#D8E2EE] text-xs font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleApplyPromo}
+                      className="px-4 py-2 rounded-lg bg-[#2463A6] text-white text-xs font-semibold cursor-pointer"
+                    >
+                      Apply
+                    </button>
+                  </div>
+                  {promoError && <p className="text-xs text-[#B91C1C] font-medium">{promoError}</p>}
+                  {appliedPromo && (
+                    <p className="text-xs text-[#15803D] font-semibold">
+                      Applied: {appliedPromo.title} (-₹{appliedPromo.discountAmount.toLocaleString("en-IN")})
+                    </p>
+                  )}
+
+                  <div className="p-3 rounded-lg bg-[#FAF9F6] border border-[#E1E6EC] text-xs space-y-1">
+                    <div className="flex justify-between">
+                      <span>Original Course Fee</span>
+                      <span>₹{originalFee.toLocaleString("en-IN")}</span>
+                    </div>
+                    <div className="flex justify-between text-[#15803D]">
+                      <span>Discount</span>
+                      <span>-₹{discountAmount.toLocaleString("en-IN")}</span>
+                    </div>
+                    <div className="flex justify-between font-bold text-sm pt-1 border-t border-[#E1E6EC]">
+                      <span>Final Payable Fee</span>
+                      <span>₹{finalFee.toLocaleString("en-IN")}</span>
+                    </div>
+                  </div>
+
+                  {finalFee > 0 && (
+                    <label className="flex items-center gap-2 text-xs font-medium text-[#10264A] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={paymentConfirmed}
+                        onChange={(e) => setPaymentConfirmed(e.target.checked)}
+                      />
+                      <span>I confirm fee payment verification of ₹{finalFee.toLocaleString("en-IN")} to activate course access.</span>
+                    </label>
+                  )}
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={enrolling}
+                      onClick={handleConfirmEnrollment}
+                      className="px-5 py-2.5 rounded-[10px] bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                    >
+                      {enrolling ? "Enrolling..." : "Confirm Enrollment"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {enrollStatus && (
                 <div
                   className={`mt-3 p-3.5 rounded-[12px] text-sm flex items-center justify-between gap-3 ${

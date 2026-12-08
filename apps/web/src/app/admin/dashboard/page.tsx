@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "@/components/SafeLink";
 import Image from "next/image";
 import {
   Award,
@@ -12,7 +11,6 @@ import {
   TrendingUp,
   UserCheck,
   Users,
-  Video,
 } from "lucide-react";
 import { AdminShell, AdminStatusBadge } from "@/components/admin/AdminShell";
 import { adminFetch } from "@/lib/admin-auth";
@@ -35,44 +33,44 @@ export default function AdminDashboardPage() {
 
   const QUICK_STUDIOS = [
     {
-      title: "Website Studio",
+      title: "Visual Website Editor",
       desc: "Edit the live VLearnin website visually across desktop, tablet & mobile.",
-      href: "/admin/visual-editor",
-      cta: "Edit Website",
+      href: "/admin/visual-editor/",
+      cta: "Open Visual Editor",
       image: "/images/hero-1.jpg",
     },
     {
-      title: "Course Management",
-      desc: `${m.publishedCourses ?? 0} published courses Â· ${m.totalBatches ?? 0} active batches.`,
-      href: "/admin/courses",
+      title: "6-Step Course Builder",
+      desc: `${m.publishedCourses ?? 0} published · ${m.totalCourses ?? 0} total courses.`,
+      href: "/admin/courses/",
       cta: "Manage Courses",
       image: "/images/course-ai-commerce.jpg",
     },
     {
       title: "Student Management",
-      desc: `${m.totalStudents ?? 0} registered students Â· ${m.activeEnrollments ?? 0} enrollments.`,
-      href: "/admin/students",
+      desc: `${m.totalStudents ?? 0} registered students · ${m.totalEnrollments ?? m.activeEnrollments ?? 0} enrollments.`,
+      href: "/admin/students/",
       cta: "Manage Students",
       image: "/images/hero-2.jpg",
     },
     {
-      title: "Creator Studio",
-      desc: "Review creator applications, permissions & instructor profiles.",
-      href: "/admin/creators",
-      cta: "Manage Creators",
+      title: "Discounts & Offers",
+      desc: `${m.activeDiscounts ?? 0} active coupons & landing page banners.`,
+      href: "/admin/discounts/",
+      cta: "Manage Discounts",
       image: "/images/domain-analytics.jpg",
     },
     {
-      title: "Approval Center",
-      desc: "Review submitted courses, watch lesson videos & publish.",
-      href: "/admin/approvals",
-      cta: "Review Courses",
+      title: "Vendors & Referrals",
+      desc: `${m.vendorReferrals ?? 0} tracked referrals · Student Reference IDs.`,
+      href: "/admin/vendors/",
+      cta: "Manage Vendors",
       image: "/images/hero-3.jpg",
     },
     {
       title: "Certificate Center",
-      desc: `${m.activeCertificates ?? 0} issued credentials Â· Visual Designer & bulk ZIP.`,
-      href: "/admin/certificates",
+      desc: `${m.activeCertificates ?? 0} issued credentials · Visual Designer & QR verify.`,
+      href: "/admin/certificates/",
       cta: "Manage Certificates",
       image: "/images/course-investment-banking.jpg",
     },
@@ -81,7 +79,7 @@ export default function AdminDashboardPage() {
   return (
     <AdminShell
       title="Admin Studio Overview"
-      subtitle="Manage your educational platform, live website, creators, and students from one workspace."
+      subtitle="Manage your educational platform, live website, courses, enrollments, discounts, and students from one workspace."
     >
       {() => (
         <div className="space-y-8">
@@ -96,7 +94,7 @@ export default function AdminDashboardPage() {
                   Welcome to VLearnin Admin Studio
                 </h2>
                 <p className="text-sm text-white/80 max-w-xl">
-                  Manage your educational platform, live website pages, creator submissions, student cohorts, and verified credentials from one workspace.
+                  Manage your educational platform, live website pages, courses, student cohorts, discounts, vendors, and verified credentials from one workspace.
                 </p>
                 <div className="pt-2 flex flex-wrap gap-3">
                   <a
@@ -106,10 +104,10 @@ export default function AdminDashboardPage() {
                     Open Live Visual Editor
                   </a>
                   <a
-                    href="/admin/approvals/"
+                    href="/admin/courses/"
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] bg-white/10 hover:bg-white/20 text-white text-xs font-semibold uppercase tracking-wider border border-white/20"
                   >
-                    Course Approvals
+                    6-Step Course Builder
                   </a>
                 </div>
               </div>
@@ -125,7 +123,7 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          {/* Real KPI Row */}
+          {/* Complete V3 KPI Grid */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-5">
               <div className="flex items-center justify-between text-xs font-semibold text-[#526477]">
@@ -133,7 +131,7 @@ export default function AdminDashboardPage() {
                 <Users className="w-4 h-4 text-[#2463A6]" />
               </div>
               <p className="text-2xl font-bold text-[#10264A] mt-2">
-                {loading ? "â€”" : m.totalStudents ?? 0}
+                {loading ? "—" : m.totalStudents ?? 0}
               </p>
               <p className="text-[11px] text-[#15803D] mt-1 font-medium">
                 {m.activeStudents ?? 0} active accounts
@@ -142,28 +140,52 @@ export default function AdminDashboardPage() {
 
             <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-5">
               <div className="flex items-center justify-between text-xs font-semibold text-[#526477]">
-                <span>Published Courses</span>
+                <span>Courses</span>
                 <BookOpen className="w-4 h-4 text-[#1D4ED8]" />
               </div>
               <p className="text-2xl font-bold text-[#10264A] mt-2">
-                {loading ? "â€”" : m.publishedCourses ?? 0}
+                {loading ? "—" : `${m.publishedCourses ?? 0} / ${m.totalCourses ?? 0}`}
               </p>
               <p className="text-[11px] text-[#526477] mt-1">
-                {m.totalBatches ?? 0} scheduled batches
+                {m.activeBatches ?? m.totalBatches ?? 0} active batches
               </p>
             </div>
 
             <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-5">
               <div className="flex items-center justify-between text-xs font-semibold text-[#526477]">
-                <span>Active Enrollments</span>
+                <span>Enrollments &amp; Trainees</span>
                 <GraduationCap className="w-4 h-4 text-[#C49A59]" />
               </div>
               <p className="text-2xl font-bold text-[#10264A] mt-2">
-                {loading ? "â€”" : m.activeEnrollments ?? 0}
+                {loading ? "—" : m.totalEnrollments ?? m.activeEnrollments ?? 0}
               </p>
               <p className="text-[11px] text-[#526477] mt-1">
-                {m.totalMentors ?? 0} active mentors
+                {m.completedTrainees ?? 0} completed trainees
               </p>
+            </div>
+
+            <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-5">
+              <div className="flex items-center justify-between text-xs font-semibold text-[#526477]">
+                <span>Revenue &amp; Offers</span>
+                <TrendingUp className="w-4 h-4 text-[#15803D]" />
+              </div>
+              <p className="text-2xl font-bold text-[#10264A] mt-2">
+                ₹{loading ? "—" : Number(m.totalRevenue ?? 0).toLocaleString("en-IN")}
+              </p>
+              <p className="text-[11px] text-[#526477] mt-1">
+                {m.activeDiscounts ?? 0} discounts · {m.vendorReferrals ?? 0} referrals
+              </p>
+            </div>
+
+            <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-5">
+              <div className="flex items-center justify-between text-xs font-semibold text-[#526477]">
+                <span>Pending Enquiries</span>
+                <Inbox className="w-4 h-4 text-[#B45309]" />
+              </div>
+              <p className="text-2xl font-bold text-[#10264A] mt-2">
+                {loading ? "—" : m.pendingEnquiries ?? 0}
+              </p>
+              <p className="text-[11px] text-[#526477] mt-1">Awaiting follow-up</p>
             </div>
 
             <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-5">
@@ -172,11 +194,31 @@ export default function AdminDashboardPage() {
                 <Award className="w-4 h-4 text-[#15803D]" />
               </div>
               <p className="text-2xl font-bold text-[#10264A] mt-2">
-                {loading ? "â€”" : m.activeCertificates ?? 0}
+                {loading ? "—" : m.activeCertificates ?? 0}
               </p>
-              <p className="text-[11px] text-[#B45309] mt-1 font-medium">
-                {m.pendingEnquiries ?? 0} pending enquiries
+              <p className="text-[11px] text-[#526477] mt-1">QR-verified credentials</p>
+            </div>
+
+            <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-5">
+              <div className="flex items-center justify-between text-xs font-semibold text-[#526477]">
+                <span>Active Mentors</span>
+                <UserCheck className="w-4 h-4 text-[#2463A6]" />
+              </div>
+              <p className="text-2xl font-bold text-[#10264A] mt-2">
+                {loading ? "—" : m.totalMentors ?? 0}
               </p>
+              <p className="text-[11px] text-[#526477] mt-1">Assigned to batches</p>
+            </div>
+
+            <div className="bg-white border border-[#E1E6EC] rounded-[16px] p-5">
+              <div className="flex items-center justify-between text-xs font-semibold text-[#526477]">
+                <span>Vendor Referrals</span>
+                <CheckCircle2 className="w-4 h-4 text-[#C49A59]" />
+              </div>
+              <p className="text-2xl font-bold text-[#10264A] mt-2">
+                {loading ? "—" : m.vendorReferrals ?? 0}
+              </p>
+              <p className="text-[11px] text-[#526477] mt-1">Tracked conversions</p>
             </div>
           </div>
 
@@ -202,10 +244,10 @@ export default function AdminDashboardPage() {
                   </div>
                   <div className="px-5 pb-5">
                     <a
-                      href={`${card.href.replace(/\/$/, "")}/`}
+                      href={card.href}
                       className="w-full py-2.5 rounded-[10px] bg-[#F1F6FB] hover:bg-[#17324D] text-[#10264A] hover:text-white text-xs font-semibold flex items-center justify-center transition-colors"
                     >
-                      {card.cta} â†’
+                      {card.cta} →
                     </a>
                   </div>
                 </div>
@@ -222,7 +264,7 @@ export default function AdminDashboardPage() {
                   <span>Course Enrollment Distribution</span>
                 </h2>
                 <a href="/admin/courses/" className="text-xs font-semibold text-[#2463A6] hover:underline">
-                  View Courses â†’
+                  View Courses →
                 </a>
               </div>
               {popularity.length === 0 ? (

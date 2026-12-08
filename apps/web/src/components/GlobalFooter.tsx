@@ -35,8 +35,7 @@ export function GlobalFooter({ forceShow = false }: { forceShow?: boolean }) {
   if (
     !forceShow &&
     (pathname?.startsWith("/admin") ||
-      pathname?.startsWith("/student") ||
-      pathname?.startsWith("/creator"))
+      pathname?.startsWith("/student"))
   ) {
     return null;
   }
@@ -207,13 +206,13 @@ export function GlobalFooter({ forceShow = false }: { forceShow?: boolean }) {
               </p>
               <div className="flex flex-wrap items-center gap-5">
                 <Link href="/student/login" className="hover:text-[#2463A6] transition-colors font-medium">
-                  Student Portal
+                  Student Login
                 </Link>
-                <Link href="/creator/login" className="hover:text-[#2463A6] transition-colors font-medium">
-                  Creator Studio
-                </Link>
-                <Link href="/admin/login" className="hover:text-[#2463A6] transition-colors">
+                <Link href="/admin/login" className="hover:text-[#2463A6] transition-colors font-medium">
                   Admin Login
+                </Link>
+                <Link href="/verify-certificate/sample" className="hover:text-[#2463A6] transition-colors">
+                  Verify Certificate
                 </Link>
                 <Link href="/privacy-policy" className="hover:text-[#2463A6] transition-colors">
                   Privacy Policy

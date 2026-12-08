@@ -49,7 +49,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
           };
           const depthMult = isDesktop ? 1 : 0.45;
 
-          // Scene 01 â€” Student-Centric Hero gentle camera progression
+          // Scene 01 Ã¢â‚¬â€ Student-Centric Hero gentle camera progression
           gsap.fromTo(
             ".beyond-hero-photo",
             { scale: 1.04, y: 0 },
@@ -139,7 +139,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
   return (
     <div ref={rootRef} className="bg-[#FAF9F6] text-[#10264A] overflow-x-clip">
       {/* =================================================================
-          SCENE 01 â€” STUDENT-CENTRIC CAMPAIGN HERO
+          SCENE 01 Ã¢â‚¬â€ STUDENT-CENTRIC CAMPAIGN HERO
          ================================================================= */}
       <section
         aria-label="About VLearnin Hero"
@@ -168,7 +168,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
             <div className="flex items-center gap-3">
               <span className="h-[2px] w-10 bg-[#C49A59]" />
               <span className="font-nav text-xs font-bold uppercase tracking-[0.2em] text-[#2463A6]">
-                VLearnin â€” Beyond the Classroom
+                VLearnin Ã¢â‚¬â€ Beyond the Classroom
               </span>
             </div>
 
@@ -204,7 +204,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
       </section>
 
       {/* =================================================================
-          SCENE 02 â€” WHO WE ARE (Mentor & Students in Practice)
+          SCENE 02 Ã¢â‚¬â€ WHO WE ARE (Mentor & Students in Practice)
          ================================================================= */}
       <section className="story-scene relative py-20 lg:py-28 bg-white border-b border-[#E1E6EC] overflow-hidden">
         <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
@@ -232,14 +232,14 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
           <div className="lg:col-span-5 space-y-5">
             <div className="flex items-center gap-3">
               <span className="h-[2px] w-8 bg-[#C49A59]" />
-              <span className="type-eyebrow text-[#2463A6]">02 â€” Curiosity to Capability</span>
+              <span className="type-eyebrow text-[#2463A6]">02 Ã¢â‚¬â€ Curiosity to Capability</span>
             </div>
             <h2 className="font-heading text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-[-0.03em] leading-[1.12] text-[#10264A]">
               Who We Are
             </h2>
             <p className="text-base sm:text-lg text-[#526477] leading-[1.75]">
-              Based in Rajajinagar, Bengaluru, VLearnin delivers 30-hour hands-on certifications
-              across five structured modulesâ€”ending with an evaluated capstone project.
+              Based in Rajajinagar, Bengaluru, VLearnin delivers hands-on certifications
+              across five structured modulesÃ¢â‚¬â€ending with an evaluated capstone project.
             </p>
             <div className="pt-3 flex flex-wrap gap-6 border-t border-[#E1E6EC]">
               <div>
@@ -260,7 +260,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
       </section>
 
       {/* =================================================================
-          SCENE 03 â€” OUR VISION (Student Imagining Their Professional Future)
+          SCENE 03 Ã¢â‚¬â€ OUR VISION (Student Imagining Their Professional Future)
          ================================================================= */}
       <section className="story-scene relative py-20 lg:py-28 bg-[#FAF9F6] border-b border-[#E1E6EC] overflow-hidden">
         <div className="scene-bg-plate absolute inset-0 opacity-35 pointer-events-none">
@@ -277,7 +277,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
           <div className="lg:col-span-5 space-y-5">
             <div className="flex items-center gap-3">
               <span className="h-[2px] w-8 bg-[#C49A59]" />
-              <span className="type-eyebrow text-[#2463A6]">03 â€” Imagining the Future</span>
+              <span className="type-eyebrow text-[#2463A6]">03 Ã¢â‚¬â€ Imagining the Future</span>
             </div>
             <h2 className="font-heading text-4xl sm:text-5xl font-extrabold tracking-[-0.03em] leading-[1.08] text-[#10264A]">
               Our Vision
@@ -306,7 +306,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
       </section>
 
       {/* =================================================================
-          SCENE 04 â€” OUR MISSION (Student Project + Mentor Guidance)
+          SCENE 04 Ã¢â‚¬â€ OUR MISSION (Student Project + Mentor Guidance)
          ================================================================= */}
       <section className="story-scene relative py-20 lg:py-28 bg-white border-b border-[#E1E6EC] overflow-hidden">
         <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
@@ -334,13 +334,13 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
           <div className="lg:col-span-5 space-y-5">
             <div className="flex items-center gap-3">
               <span className="h-[2px] w-8 bg-[#C49A59]" />
-              <span className="type-eyebrow text-[#2463A6]">04 â€” Knowledge Into Action</span>
+              <span className="type-eyebrow text-[#2463A6]">04 Ã¢â‚¬â€ Knowledge Into Action</span>
             </div>
             <h2 className="font-heading text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-[-0.03em] leading-[1.12] text-[#10264A]">
               Our Mission
             </h2>
             <p className="text-base sm:text-lg text-[#526477] leading-[1.75]">
-              Deliver mentor-led 30-hour certifications backed by capstones and QR verification.
+              Deliver mentor-led industry certifications backed by capstones and QR verification.
             </p>
             <div className="pt-2">
               <Link
@@ -356,7 +356,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
       </section>
 
       {/* =================================================================
-          SCENE 05 â€” OUR EDUCATIONAL PHILOSOPHY (Learning Beyond Textbooks)
+          SCENE 05 Ã¢â‚¬â€ OUR EDUCATIONAL PHILOSOPHY (Learning Beyond Textbooks)
          ================================================================= */}
       <section className="story-scene relative py-20 lg:py-28 bg-[#FAF9F6] border-b border-[#E1E6EC] overflow-hidden">
         <div className="scene-bg-plate absolute inset-0 opacity-40 pointer-events-none">
@@ -373,7 +373,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
           <div className="lg:col-span-5 space-y-5">
             <div className="flex items-center gap-3">
               <span className="h-[2px] w-8 bg-[#C49A59]" />
-              <span className="type-eyebrow text-[#2463A6]">05 â€” Learning Beyond Textbooks</span>
+              <span className="type-eyebrow text-[#2463A6]">05 Ã¢â‚¬â€ Learning Beyond Textbooks</span>
             </div>
             <h2 className="font-heading text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-[-0.03em] leading-[1.12] text-[#10264A]">
               Our Educational Philosophy
@@ -403,14 +403,14 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
       </section>
 
       {/* =================================================================
-          SCENE 06 â€” CORE LEARNING DOMAINS (3 Student-Centric Workspaces)
+          SCENE 06 Ã¢â‚¬â€ CORE LEARNING DOMAINS (3 Student-Centric Workspaces)
          ================================================================= */}
       <section className="py-20 lg:py-28 bg-white border-b border-[#E1E6EC]">
         <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16 space-y-20">
           <div className="max-w-3xl space-y-3">
             <div className="flex items-center gap-3">
               <span className="h-[2px] w-8 bg-[#C49A59]" />
-              <span className="type-eyebrow text-[#2463A6]">06 â€” Core Learning Domains</span>
+              <span className="type-eyebrow text-[#2463A6]">06 Ã¢â‚¬â€ Core Learning Domains</span>
             </div>
             <h2 className="font-heading text-3xl sm:text-4xl lg:text-[46px] font-extrabold tracking-[-0.03em] leading-[1.1] text-[#10264A]">
               Students in Action Across Three Disciplines
@@ -549,14 +549,14 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
       </section>
 
       {/* =================================================================
-          SCENES 07â€“10 â€” PRACTICAL LEARNING, MENTORSHIP, CAREER, COLLABORATION
+          SCENES 07Ã¢â‚¬â€œ10 Ã¢â‚¬â€ PRACTICAL LEARNING, MENTORSHIP, CAREER, COLLABORATION
          ================================================================= */}
       <section className="py-20 lg:py-28 bg-[#FAF9F6] border-b border-[#E1E6EC]">
         <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16 space-y-20">
           {/* Scene 07: Practical Learning Methodology */}
           <div className="story-scene grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-6 space-y-4">
-              <span className="type-eyebrow text-[#2463A6]">07 â€” Practical Methodology</span>
+              <span className="type-eyebrow text-[#2463A6]">07 Ã¢â‚¬â€ Practical Methodology</span>
               <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-[#10264A]">
                 Practical Learning Methodology
               </h2>
@@ -609,7 +609,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
               </div>
             </div>
             <div className="lg:col-span-6 space-y-4">
-              <span className="type-eyebrow text-[#2463A6]">08 â€” Guided Execution</span>
+              <span className="type-eyebrow text-[#2463A6]">08 Ã¢â‚¬â€ Guided Execution</span>
               <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-[#10264A]">
                 Small-Batch Mentorship
               </h2>
@@ -622,7 +622,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
           {/* Scene 09: Career Readiness */}
           <div className="story-scene grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-6 space-y-4">
-              <span className="type-eyebrow text-[#2463A6]">09 â€” Classroom to Corporate</span>
+              <span className="type-eyebrow text-[#2463A6]">09 Ã¢â‚¬â€ Classroom to Corporate</span>
               <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-[#10264A]">
                 Career Readiness
               </h2>
@@ -669,7 +669,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
               </div>
             </div>
             <div className="lg:col-span-6 space-y-4">
-              <span className="type-eyebrow text-[#2463A6]">10 â€” Institutional Outreach</span>
+              <span className="type-eyebrow text-[#2463A6]">10 Ã¢â‚¬â€ Institutional Outreach</span>
               <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-[#10264A]">
                 Academic Collaboration
               </h2>
@@ -691,7 +691,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
       </section>
 
       {/* =================================================================
-          SCENE 11 â€” VISIT OUR RAJAJINAGAR CENTRE (Genuine Campus Photography)
+          SCENE 11 Ã¢â‚¬â€ VISIT OUR RAJAJINAGAR CENTRE (Genuine Campus Photography)
          ================================================================= */}
       <section className="story-scene py-20 lg:py-28 bg-[#F1F6FB]">
         <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16">
@@ -712,7 +712,7 @@ export function AboutCinematicClient({ categories }: AboutCinematicClientProps) 
               <div>
                 <div className="flex items-center gap-3 mb-2">
                   <span className="h-[2px] w-8 bg-[#C49A59]" />
-                  <span className="type-eyebrow text-[#2463A6]">11 â€” Bengaluru Campus</span>
+                  <span className="type-eyebrow text-[#2463A6]">11 Ã¢â‚¬â€ Bengaluru Campus</span>
                 </div>
                 <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-[#10264A]">
                   Visit Our Rajajinagar Center

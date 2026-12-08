@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BRAND, OFFICIAL_COURSES } from "@vlearnin/shared";
@@ -59,7 +59,9 @@ export default async function CourseDetailPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(courseJsonLd) }}
       />
-      <CourseDetailClient course={course} relatedCourses={related} />
+      <Suspense fallback={<div className="py-20 text-center text-[#526477]">Loading course...</div>}>
+        <CourseDetailClient course={course} relatedCourses={related} />
+      </Suspense>
     </>
   );
 }

@@ -46,13 +46,13 @@ export default function StudentCertificatesPage() {
 <body>
   <div class="frame">
     <div class="inner">
-      <div class="eyebrow">VLearnin Academy · Official Certification</div>
+      <div class="eyebrow">VLearnin Academy Â· Official Certification</div>
       <h1>Certificate of Completion</h1>
       <p>This is to certify that</p>
       <div class="name">${cert.recipientName}</div>
       <p>has successfully completed all lessons and passed the readiness assessment for</p>
       <div class="prog">${cert.programmeTitle}</div>
-      <p>${cert.programmeDuration} · Grade: ${cert.grade || "Merit"}</p>
+      <p>${cert.programmeDuration} Â· Grade: ${cert.grade || "Merit"}</p>
       <div class="meta">
         <span>Certificate ID: <strong>${cert.certificateId}</strong></span>
         <span>Issued: <strong>${issued}</strong></span>
@@ -84,7 +84,7 @@ export default function StudentCertificatesPage() {
               <Award className="w-10 h-10 text-[#C49A59] mx-auto" />
               <h2 className="text-lg font-bold text-[#10264A]">No Certificates Issued Yet</h2>
               <p className="text-sm text-[#526477] max-w-md mx-auto">
-                Upon completing your 30-hour programme and capstone evaluation, your verified VLearnin certificate will appear here.
+                Upon completing your certification programme and capstone evaluation, your verified VLearnin certificate will appear here.
               </p>
             </div>
           ) : (
@@ -105,7 +105,7 @@ export default function StudentCertificatesPage() {
                     <div>
                       <h3 className="text-lg font-bold text-[#10264A]">{cert.programmeTitle}</h3>
                       <p className="text-xs text-[#526477] mt-1">
-                        {cert.programmeDuration} Â· Grade: {cert.grade || "Merit"}
+                        {cert.programmeDuration} Ã‚Â· Grade: {cert.grade || "Merit"}
                       </p>
                     </div>
                     <div className="text-xs text-[#526477] space-y-1 pt-2 border-t border-[#E1E6EC]">

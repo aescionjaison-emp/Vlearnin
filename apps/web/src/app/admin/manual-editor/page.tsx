@@ -7,8 +7,9 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { adminFetch } from "@/lib/admin-auth";
 import {
   DEFAULT_SITE_CONTENT,
-  loadLocalSiteContent,
-  persistSiteContent,
+  loadDraftSiteContent,
+  publishSiteContentWithVersion,
+  saveDraftSiteContent,
   setValueByPath,
   SiteContent,
 } from "@/lib/site-content";
@@ -20,11 +21,7 @@ export default function AdminManualEditorPage() {
   const [feedback, setFeedback] = useState("");
 
   useEffect(() => {
-    const draftRaw =
-      typeof window !== "undefined"
-        ? window.localStorage.getItem("vlearnin_site_content_draft")
-        : null;
-    const loaded = draftRaw ? (JSON.parse(draftRaw) as SiteContent) : loadLocalSiteContent();
+    const loaded = loadDraftSiteContent();
     setContent(loaded);
     setRawJson(JSON.stringify(loaded, null, 2));
   }, []);
@@ -33,17 +30,13 @@ export default function AdminManualEditorPage() {
     const next = setValueByPath(content, path, value);
     setContent(next);
     setRawJson(JSON.stringify(next, null, 2));
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem("vlearnin_site_content_draft", JSON.stringify(next));
-    }
+    saveDraftSiteContent(next);
   };
 
   const handleSaveDraft = async () => {
     const payload = activeSection === "json" ? (JSON.parse(rawJson) as SiteContent) : content;
     setContent(payload);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem("vlearnin_site_content_draft", JSON.stringify(payload));
-    }
+    saveDraftSiteContent(payload);
     try {
       await adminFetch("/admin/editor/draft", {
         method: "PUT",
@@ -57,7 +50,7 @@ export default function AdminManualEditorPage() {
 
   const handlePublish = async () => {
     const payload = activeSection === "json" ? (JSON.parse(rawJson) as SiteContent) : content;
-    await persistSiteContent(payload);
+    await publishSiteContentWithVersion(payload, "Manual Website Editor Publish");
     try {
       await adminFetch("/admin/editor/publish", {
         method: "POST",

@@ -15,7 +15,6 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { join } from "path";
 import { PrismaService } from "../prisma/prisma.service";
 import { AdminAuthGuard } from "../auth/auth.guard";
-import { CreatorAuthGuard } from "../creator/creator.guard";
 
 const UPLOAD_DIR = join(process.cwd(), "uploads");
 const ALLOWED_MIMES = new Set([
@@ -96,26 +95,6 @@ export class MediaUploadController {
     const asset = await this.saveFile({
       ...body,
       uploaderName: req.adminUser.name,
-    });
-    return { asset };
-  }
-
-  @Post("creator/upload")
-  @UseGuards(CreatorAuthGuard)
-  async creatorUpload(
-    @Body()
-    body: {
-      fileName: string;
-      mimeType: string;
-      base64: string;
-      category?: string;
-      altText?: string;
-    },
-    @Req() req: Request & { creatorUser: { fullName: string } },
-  ) {
-    const asset = await this.saveFile({
-      ...body,
-      uploaderName: req.creatorUser.fullName,
     });
     return { asset };
   }

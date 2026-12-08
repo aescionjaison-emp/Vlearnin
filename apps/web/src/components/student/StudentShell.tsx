@@ -7,12 +7,15 @@ import {
   Award,
   Bell,
   BookOpen,
+  ClipboardList,
   Compass,
+  Hash,
   LayoutDashboard,
   LogOut,
   Menu,
-  Settings,
+  MessageSquare,
   User,
+  Users,
   X,
 } from "lucide-react";
 import { VlearninLogo } from "@/components/VlearninLogo";
@@ -46,11 +49,13 @@ export function StudentStatusBadge({ status }: { status: string }) {
 
 const NAV_ITEMS = [
   { href: "/student/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/student/courses", label: "My Learning", icon: BookOpen },
-  { href: "/student/learn", label: "Course Player", icon: Compass },
-  { href: "/student/certificates", label: "My Certificates", icon: Award },
+  { href: "/student/courses", label: "My Courses", icon: BookOpen },
+  { href: "/student/enquiries", label: "My Enquiries", icon: MessageSquare },
+  { href: "/student/trainees", label: "Trainee Lists", icon: Users },
+  { href: "/student/enrolments", label: "My Enrolments", icon: ClipboardList },
   { href: "/student/profile", label: "My Profile", icon: User },
-  { href: "/student/settings", label: "Settings", icon: Settings },
+  { href: "/student/certificates", label: "Certificates", icon: Award },
+  { href: "/student/reference", label: "My Reference ID", icon: Hash },
 ];
 
 export function StudentShell({

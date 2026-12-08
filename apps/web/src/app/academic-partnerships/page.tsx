@@ -5,7 +5,7 @@ import { AcademicPartnershipsClient } from "@/components/academic/AcademicPartne
 export const metadata: Metadata = {
   title: "Academic & College Partnerships | Value-Added Courses in Karnataka",
   description:
-    "VLearnin partners with degree colleges across Bengaluru and Karnataka to deliver 30-hour value-added certification programmes in AI, Power BI, Financial Modelling, and Digital Marketing.",
+    "VLearnin partners with degree colleges across Bengaluru and Karnataka to deliver value-added certification programmes in AI, Power BI, Financial Modelling, and Digital Marketing.",
 };
 
 export default function AcademicPartnershipsPage() {

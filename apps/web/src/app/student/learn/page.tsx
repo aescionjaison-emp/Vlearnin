@@ -215,6 +215,24 @@ function CoursePlayerContent() {
                       key={activeLesson.id}
                       src={activeLesson.videoUrl}
                       strictMode
+                      initialTimeSeconds={
+                        Number(
+                          (learning?.progress || []).find((p: any) => p.lessonId === activeLesson.id)
+                            ?.lastPositionSeconds || 0,
+                        )
+                      }
+                      onProgressSave={(sec) => {
+                        if (!learning?.enrollment?.courseId) return;
+                        studentFetch("/student/progress", {
+                          method: "POST",
+                          body: JSON.stringify({
+                            courseId: learning.enrollment.courseId,
+                            lessonId: activeLesson.id,
+                            completed: completedSet.has(activeLesson.id),
+                            lastPositionSeconds: sec,
+                          }),
+                        }).catch(() => {});
+                      }}
                       onVideoEnded={handleMarkComplete}
                       className="w-full aspect-video bg-black"
                     />

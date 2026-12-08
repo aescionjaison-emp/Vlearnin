@@ -18,25 +18,37 @@ export function EditableText({
   className?: string;
   numeric?: boolean;
 }) {
-  const { isEditMode, setByPath } = useSiteContent();
+  const { content, isEditMode, setByPath } = useSiteContent();
+  const customStyle = (content.elementStyles?.[path] || {}) as React.CSSProperties;
+  const isHidden = (content.hiddenPaths || []).includes(path);
+
+  if (isHidden && !isEditMode) return null;
 
   if (!isEditMode) {
-    return <Tag className={className}>{value}</Tag>;
+    return (
+      <Tag data-editable-path={path} style={customStyle} className={className}>
+        {value}
+      </Tag>
+    );
   }
 
   return (
     <Tag
+      data-editable-path={path}
+      style={{ ...customStyle, ...(isHidden ? { opacity: 0.35 } : {}) }}
       contentEditable
       suppressContentEditableWarning
       title={`Click to edit (${path})`}
-      onClick={(e: React.MouseEvent) => e.stopPropagation()}
       onBlur={(e: React.FocusEvent<HTMLElement>) => {
         const raw = e.currentTarget.textContent ?? "";
-        if (numeric) {
-          const parsed = Number(raw.replace(/[^0-9.-]/g, ""));
-          if (!Number.isNaN(parsed)) setByPath(path, parsed);
-        } else {
-          setByPath(path, raw);
+        const nextVal = numeric ? Number(raw.replace(/[^0-9.-]/g, "")) : raw;
+        if (numeric && Number.isNaN(nextVal as number)) return;
+        setByPath(path, nextVal);
+        if (typeof window !== "undefined" && window.self !== window.top) {
+          window.parent.postMessage(
+            { type: "VLEARNIN_TEXT_CHANGED", path, value: nextVal },
+            window.location.origin,
+          );
         }
       }}
       className={`${className} outline-dashed outline-1 outline-transparent hover:outline-[#EA580C] focus:outline-[#1D4ED8] focus:outline-2 focus:bg-white/95 focus:text-[#111827] rounded-[6px] px-0.5 transition-all cursor-text`}

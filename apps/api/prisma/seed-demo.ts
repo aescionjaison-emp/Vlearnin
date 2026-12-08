@@ -240,24 +240,24 @@ async function main() {
     where: { email: "admin.demo@vlearnin.example" },
     create: {
       email: "admin.demo@vlearnin.example",
-      name: "VLearnin Demo Super Admin",
-      role: "SUPER_ADMIN",
+      name: "VLearnin Demo Admin",
+      role: "ADMIN",
       accountStatus: "ACTIVE",
       isActive: true,
     },
-    update: { role: "SUPER_ADMIN", accountStatus: "ACTIVE", isActive: true },
+    update: { role: "ADMIN", accountStatus: "ACTIVE", isActive: true },
   });
 
   await prisma.adminUser.upsert({
     where: { email: "manager.demo@vlearnin.example" },
     create: {
       email: "manager.demo@vlearnin.example",
-      name: "VLearnin Demo Course Manager",
-      role: "COURSE_MANAGER",
+      name: "VLearnin Admin Manager",
+      role: "ADMIN",
       accountStatus: "ACTIVE",
       isActive: true,
     },
-    update: { role: "COURSE_MANAGER", accountStatus: "ACTIVE", isActive: true },
+    update: { role: "ADMIN", accountStatus: "ACTIVE", isActive: true },
   });
 
   // 7. Demo Students
@@ -441,13 +441,13 @@ async function main() {
     where: { email: "admin@vlearnin.com" },
     create: {
       email: "admin@vlearnin.com",
-      name: "VLearnin Super Admin",
+      name: "VLearnin Admin",
       passwordHash: adminSimpleHash,
-      role: "SUPER_ADMIN",
+      role: "ADMIN",
       accountStatus: "ACTIVE",
       isActive: true,
     },
-    update: { passwordHash: adminSimpleHash, role: "SUPER_ADMIN", isActive: true },
+    update: { passwordHash: adminSimpleHash, role: "ADMIN", isActive: true },
   });
 
   const demoCreator = await prisma.creator.upsert({

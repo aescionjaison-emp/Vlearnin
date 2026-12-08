@@ -6,6 +6,7 @@ import { GlobalHeader } from "@/components/GlobalHeader";
 import { GlobalFooter } from "@/components/GlobalFooter";
 import { FirebaseAnalytics } from "@/components/FirebaseAnalytics";
 import { SiteContentProvider } from "@/components/SiteContentProvider";
+import { CustomBlocksZone } from "@/components/CustomBlocksZone";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -87,6 +88,7 @@ export default function RootLayout({
             <GlobalHeader />
             <main className="flex-1 relative z-10 bg-white">
               {children}
+              <CustomBlocksZone />
             </main>
             <GlobalFooter />
           </LeadModalProvider>

@@ -72,7 +72,7 @@ export default function StudentCoursesPage() {
               <BookOpen className="w-10 h-10 text-[#2463A6] mx-auto" />
               <h2 className="text-lg font-bold text-[#10264A]">No Course Registrations Yet</h2>
               <p className="text-sm text-[#526477] max-w-md mx-auto">
-                Browse VLearnin&apos;s 30-hour practical certification programmes and click &ldquo;Register for Course&rdquo; to enroll.
+                Browse VLearnin&apos;s industry-aligned certification programmes and click &ldquo;Register for Course&rdquo; to enroll.
               </p>
               <Link
                 href="/courses"
@@ -196,7 +196,7 @@ export default function StudentCoursesPage() {
                         href="/student/certificates"
                         className="text-xs font-bold text-[#15803D] underline"
                       >
-                        Download PDF â†’
+                        Download PDF Ã¢â€ â€™
                       </Link>
                     </div>
                   )}

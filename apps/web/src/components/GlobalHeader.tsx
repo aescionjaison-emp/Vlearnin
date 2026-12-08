@@ -17,6 +17,7 @@ import {
   Home,
 } from "lucide-react";
 import { BRAND, OFFICIAL_COURSES } from "@vlearnin/shared";
+import { getDemoState, shouldUseDemoMode } from "@/lib/demo-store";
 import { VlearninLogo } from "./VlearninLogo";
 import { useLeadModal } from "./LeadModalProvider";
 import { useSiteContent } from "./SiteContentProvider";
@@ -29,7 +30,18 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileProgOpen, setMobileProgOpen] = useState(false);
+  const [promoBanner, setPromoBanner] = useState<{ code: string; text: string } | null>(null);
   const megaTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (shouldUseDemoMode()) {
+      const state = getDemoState();
+      const activeBanner = (state.discounts || []).find((d) => d.isActive && d.showBanner && d.bannerText);
+      if (activeBanner) {
+        setPromoBanner({ code: activeBanner.code, text: activeBanner.bannerText });
+      }
+    }
+  }, [pathname]);
 
   const MEGA_COLUMNS = [
     {
@@ -78,8 +90,7 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
   if (
     !forceShow &&
     (pathname?.startsWith("/admin") ||
-      pathname?.startsWith("/student") ||
-      pathname?.startsWith("/creator"))
+      pathname?.startsWith("/student"))
   ) {
     return null;
   }
@@ -164,8 +175,23 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
               >
                 Student Login
               </Link>
+              <span className="text-white/25">|</span>
+              <Link
+                href="/admin/login"
+                className="hover:text-[#C49A59] transition-colors font-semibold text-[#C49A59]"
+              >
+                Admin Login
+              </Link>
             </nav>
           </div>
+          {promoBanner && (
+            <div className="bg-[#C49A59] text-[#10264A] px-8 py-1.5 text-center text-xs font-bold flex items-center justify-center gap-3">
+              <span>{promoBanner.text}</span>
+              <Link href="/courses" className="underline uppercase tracking-wider text-[11px]">
+                Claim with {promoBanner.code} →
+              </Link>
+            </div>
+          )}
 
           {/* Tier 2: Main White Navigation Row */}
           <div className="bg-white h-16 px-8 flex items-center justify-between gap-4">
@@ -328,7 +354,7 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
 
             <div className="mt-6 pt-5 border-t border-[#E1E6EC] flex items-center justify-between">
               <p className="text-sm text-[#526477]">
-                All 7 standalone certifications run 30 hours (5 modules Ã— 6 hours) with live capstone evaluation.
+                All 7 standalone certifications are structured into practical modules with live capstone evaluation.
               </p>
               <div className="flex items-center gap-3">
                 <button
@@ -399,7 +425,7 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
                   href="/courses"
                   className="inline-block font-nav text-xs font-bold text-[#2463A6] uppercase pt-1"
                 >
-                  View All Programmes â†’
+                  View All Programmes Ã¢â€ â€™
                 </Link>
               </div>
             )}

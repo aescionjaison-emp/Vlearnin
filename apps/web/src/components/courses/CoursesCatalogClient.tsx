@@ -93,7 +93,7 @@ export function CoursesCatalogClient({
               Industry-Oriented Certification Programmes
             </h1>
             <p className="text-base sm:text-[17px] text-[#526477] leading-relaxed">
-              30-hour hands-on certifications built around live tools, real case studies, and an
+              hands-on certifications built around live tools, real case studies, and an
               evaluated capstone project.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">

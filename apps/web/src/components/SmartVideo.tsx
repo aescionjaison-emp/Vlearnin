@@ -17,11 +17,15 @@ export function SmartVideo({
   src,
   className = "w-full rounded-lg border border-[#E1E6EC] bg-black",
   strictMode = false,
+  initialTimeSeconds = 0,
+  onProgressSave,
   onVideoEnded,
 }: {
   src?: string | null;
   className?: string;
   strictMode?: boolean;
+  initialTimeSeconds?: number;
+  onProgressSave?: (seconds: number) => void;
   onVideoEnded?: () => void;
 }) {
   const [resolved, setResolved] = useState<string>("");
@@ -29,7 +33,8 @@ export function SmartVideo({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const maxWatchedRef = useRef<number>(0);
+  const maxWatchedRef = useRef<number>(initialTimeSeconds || 0);
+  const lastSavedRef = useRef<number>(initialTimeSeconds || 0);
   const wasFullscreenRef = useRef<boolean>(false);
 
   const [playing, setPlaying] = useState(false);
@@ -44,8 +49,9 @@ export function SmartVideo({
     let active = true;
     let revokeUrl = "";
     setMissing(false);
-    maxWatchedRef.current = 0;
-    setCurrentTime(0);
+    maxWatchedRef.current = initialTimeSeconds || 0;
+    lastSavedRef.current = initialTimeSeconds || 0;
+    setCurrentTime(initialTimeSeconds || 0);
     setDuration(0);
     setPlaying(false);
     setFullscreenNotice("");
@@ -189,6 +195,11 @@ export function SmartVideo({
           const v = e.currentTarget;
           setDuration(v.duration || 0);
           v.playbackRate = speed;
+          if (initialTimeSeconds > 0 && initialTimeSeconds < (v.duration || 0) - 2) {
+            maxWatchedRef.current = initialTimeSeconds;
+            v.currentTime = initialTimeSeconds;
+            setCurrentTime(initialTimeSeconds);
+          }
         }}
         onPlay={(e) => {
           const v = e.currentTarget;
@@ -207,6 +218,10 @@ export function SmartVideo({
             return;
           }
           setCurrentTime(v.currentTime);
+          if (onProgressSave && Math.abs(v.currentTime - lastSavedRef.current) >= 5) {
+            lastSavedRef.current = v.currentTime;
+            onProgressSave(Math.floor(v.currentTime));
+          }
         }}
         onSeeking={(e) => {
           const v = e.currentTarget;

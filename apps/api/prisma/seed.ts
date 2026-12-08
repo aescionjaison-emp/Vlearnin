@@ -191,7 +191,7 @@ async function main() {
         email: adminEmail.toLowerCase(),
         name: "VLEARNIN Super Administrator",
         passwordHash,
-        role: "SUPER_ADMIN",
+        role: "ADMIN",
         isActive: true,
       },
       update: {},

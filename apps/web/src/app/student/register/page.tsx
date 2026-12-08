@@ -30,13 +30,8 @@ function StudentRegisterContent() {
     try {
       await registerStudent(form);
       if (enrollSlug) {
-        try {
-          await enrollInCourse({ courseSlug: enrollSlug });
-          window.location.assign("/student/courses/");
-          return;
-        } catch {
-          // continue
-        }
+        window.location.assign(`/courses/${encodeURIComponent(enrollSlug)}/?enroll=1`);
+        return;
       }
       window.location.assign("/student/dashboard/");
     } catch (err) {

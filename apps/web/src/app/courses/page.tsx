@@ -6,7 +6,7 @@ import { CoursesCatalogClient } from "@/components/courses/CoursesCatalogClient"
 export const metadata: Metadata = {
   title: "Certification Courses & Career Combos in Bengaluru",
   description:
-    "Explore VLearnin's 7 industry-aligned 30-hour certification courses in AI Tools, Power BI, Financial Modelling, Investment Banking, Digital Marketing, Social Media, and Video Editing.",
+    "Explore VLearnin's 7 industry-aligned industry certification courses in AI Tools, Power BI, Financial Modelling, Investment Banking, Digital Marketing, Social Media, and Video Editing.",
 };
 
 export default async function CoursesPage() {

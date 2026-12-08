@@ -40,6 +40,26 @@ export interface CustomSectionContent {
   theme: "light" | "blue";
 }
 
+export interface VisualBlock {
+  id: string;
+  type: string;
+  content: Record<string, any>;
+  style: Record<string, string>;
+  animation?: string;
+  hiddenOn?: string[];
+}
+
+export interface GlobalStylesConfig {
+  primaryColor: string;
+  secondaryColor: string;
+  accentColor: string;
+  backgroundColor: string;
+  headingFont: string;
+  bodyFont: string;
+  borderRadius: string;
+  sectionPadding: string;
+}
+
 export interface SiteContent {
   brand: {
     name: string;
@@ -145,6 +165,10 @@ export interface SiteContent {
   courses: OfficialCourseSeed[];
   combos: OfficialComboSeed[];
   customSections: CustomSectionContent[];
+  globalStyles?: GlobalStylesConfig;
+  elementStyles?: Record<string, Record<string, string>>;
+  customBlocks?: Record<string, VisualBlock[]>;
+  hiddenPaths?: string[];
 }
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
@@ -443,9 +467,24 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     image: COMBO_IMAGE_MAP[c.slug] || "/images/hero-1.jpg",
   })),
   customSections: [],
+  globalStyles: {
+    primaryColor: "#10264A",
+    secondaryColor: "#2463A6",
+    accentColor: "#C49A59",
+    backgroundColor: "#FAF9F6",
+    headingFont: "Manrope",
+    bodyFont: "DM Sans",
+    borderRadius: "15px",
+    sectionPadding: "64px",
+  },
+  elementStyles: {},
+  customBlocks: {},
+  hiddenPaths: [],
 };
 
 const STORAGE_KEY = "vlearnin_site_content_v1";
+export const SITE_DRAFT_KEY = "vlearnin_site_content_draft_v1";
+export const SITE_VERSIONS_KEY = "vlearnin_site_versions_v1";
 const FIRESTORE_COLLECTION = "site_content";
 const FIRESTORE_DOC = "published";
 
@@ -475,7 +514,74 @@ export function mergeSiteContent(
     courses: Array.isArray(override.courses) ? override.courses : base.courses,
     combos: Array.isArray(override.combos) ? override.combos : base.combos,
     customSections: Array.isArray(override.customSections) ? override.customSections : base.customSections,
+    globalStyles: { ...(base.globalStyles || {}), ...(override.globalStyles || {}) } as GlobalStylesConfig,
+    elementStyles: { ...(base.elementStyles || {}), ...(override.elementStyles || {}) },
+    customBlocks: { ...(base.customBlocks || {}), ...(override.customBlocks || {}) },
+    hiddenPaths: Array.isArray(override.hiddenPaths) ? override.hiddenPaths : (base.hiddenPaths || []),
   };
+}
+
+export function loadDraftSiteContent(): SiteContent {
+  if (typeof window === "undefined") return DEFAULT_SITE_CONTENT;
+  try {
+    const raw = window.localStorage.getItem(SITE_DRAFT_KEY);
+    if (!raw) return loadLocalSiteContent();
+    return mergeSiteContent(DEFAULT_SITE_CONTENT, JSON.parse(raw));
+  } catch {
+    return loadLocalSiteContent();
+  }
+}
+
+export function saveDraftSiteContent(content: SiteContent): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(SITE_DRAFT_KEY, JSON.stringify(content));
+    window.dispatchEvent(new CustomEvent("vlearnin:draft-updated"));
+  } catch {
+    // ignore
+  }
+}
+
+export function saveLocalSiteContent(content: SiteContent): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(content));
+    window.localStorage.setItem(SITE_DRAFT_KEY, JSON.stringify(content));
+    window.dispatchEvent(new CustomEvent("vlearnin:content-updated"));
+  } catch {
+    // ignore
+  }
+}
+
+export function loadSiteVersions(): Array<{ id: string; label: string; createdAt: string; content: SiteContent }> {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(SITE_VERSIONS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function publishSiteContentWithVersion(
+  content: SiteContent,
+  label?: string,
+): Promise<{ remoteSynced: boolean }> {
+  saveDraftSiteContent(content);
+  if (typeof window !== "undefined") {
+    const prev = loadSiteVersions();
+    const next = [
+      {
+        id: `ver-${Date.now()}`,
+        label: label || `Published ${new Date().toLocaleTimeString()}`,
+        createdAt: new Date().toISOString(),
+        content,
+      },
+      ...prev,
+    ].slice(0, 20);
+    window.localStorage.setItem(SITE_VERSIONS_KEY, JSON.stringify(next));
+  }
+  return persistSiteContent(content);
 }
 
 export function loadLocalSiteContent(): SiteContent {

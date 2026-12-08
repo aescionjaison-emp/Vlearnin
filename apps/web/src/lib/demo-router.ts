@@ -32,6 +32,12 @@ export function handleDemoAdminRequest<T = any>(
   }
 
   if (cleanPath === "/admin/analytics") {
+    const activeBatches = state.batches.filter((b) => ["ACTIVE", "OPEN"].includes(b.status)).length;
+    const completedTrainees = (state.trainees || []).filter((t) => t.completionStatus === "COMPLETED").length;
+    const pendingEnquiries = (state.enquiries || []).filter((e) => !["CONVERTED", "CLOSED"].includes(e.status)).length;
+    const activeDiscounts = (state.discounts || []).filter((d) => d.isActive).length;
+    const vendorReferrals = (state.vendorReferrals || []).length;
+    const totalRevenue = state.enrollments.reduce((s, e) => s + Number(e.finalFee ?? 5000), 0);
     return {
       metrics: {
         totalStudents: state.students.length,
@@ -39,13 +45,19 @@ export function handleDemoAdminRequest<T = any>(
         publishedCourses: state.courses.filter((c) => c.status === "PUBLISHED").length,
         totalCourses: state.courses.length,
         totalBatches: state.batches.length,
+        activeBatches,
         activeEnrollments: state.enrollments.filter((e) =>
           ["ACTIVE", "REGISTERED", "UPCOMING"].includes(e.status),
         ).length,
+        totalEnrollments: state.enrollments.length,
+        completedTrainees,
         totalMentors: state.mentors.filter((m) => m.status === "ACTIVE").length,
         activeCertificates: state.certificates.filter((c) => c.status === "ACTIVE").length,
         revokedCertificates: state.certificates.filter((c) => c.status === "REVOKED").length,
-        pendingEnquiries: 0,
+        pendingEnquiries,
+        activeDiscounts,
+        vendorReferrals,
+        totalRevenue,
         unreadNotifications: state.notifications.filter(
           (n) => n.recipientType === "ADMIN" && !n.isRead,
         ).length,
@@ -101,9 +113,13 @@ export function handleDemoAdminRequest<T = any>(
   }
 
   if (cleanPath === "/admin/students" && method === "POST") {
+    const seq = String(state.students.length + 1).padStart(4, "0");
     const created = {
       id: `stu-${Date.now()}`,
-      studentCode: `VLN-STU-${Math.floor(100000 + Math.random() * 900000)}`,
+      studentCode: `VL-STU-2026-${seq}`,
+      referenceId: `VL-REF-${seq}`,
+      vendorId: null,
+      referralCodeUsed: null,
       fullName: body.fullName,
       email: String(body.email).toLowerCase(),
       password: body.password || "Student@2026",
@@ -407,96 +423,6 @@ export function handleDemoAdminRequest<T = any>(
     return { ok: true, message: "Demo backup restore completed." } as T;
   }
 
-  if (cleanPath === "/admin/creators" && method === "GET") {
-    return {
-      creators: [
-        {
-          id: "crt-demo-1",
-          creatorCode: "VLN-CRT-1001",
-          fullName: "Ananya Rao",
-          email: "creator.demo@vlearnin.example",
-          designation: "Lead AI & Analytics Instructor",
-          expertise: "Generative AI, Power BI & Business Analytics",
-          photoUrl: "/images/domain-analytics.jpg",
-          approvalStatus: "ACTIVE",
-        },
-        {
-          id: "crt-demo-2",
-          creatorCode: "VLN-CRT-1002",
-          fullName: "VLearnin Content Creator",
-          email: "creator@vlearnin.com",
-          designation: "Senior Curriculum Designer",
-          expertise: "Corporate Finance & Digital Growth",
-          photoUrl: "/images/hero-3.jpg",
-          approvalStatus: "ACTIVE",
-        },
-      ],
-    } as T;
-  }
-
-  if (cleanPath === "/admin/approvals" && method === "GET") {
-    return {
-      submissions: (state.submissions || [])
-        .filter((sub: any) => sub.status !== "REJECTED")
-        .map((sub: any) => ({
-          ...sub,
-          course: state.courses.find((c) => c.id === sub.courseId) || sub.course,
-        })),
-    } as T;
-  }
-
-  if (cleanPath.startsWith("/admin/approvals/") && cleanPath.endsWith("/approve") && method === "POST") {
-    const subId = cleanPath.split("/")[3];
-    const sub = (state.submissions || []).find((s: any) => s.id === subId);
-    if (sub) {
-      const nextStatus = body?.publishNow ? "PUBLISHED" : "APPROVED";
-      sub.status = nextStatus;
-      sub.adminSummary = body?.publishNow ? "Approved & Published" : "Approved";
-      const course = state.courses.find((c) => c.id === sub.courseId);
-      if (course) {
-        course.approvalStatus = nextStatus;
-        if (body?.publishNow) course.status = "PUBLISHED";
-      }
-      saveDemoState(state);
-    }
-    return { ok: true } as T;
-  }
-
-  if (cleanPath.startsWith("/admin/approvals/") && cleanPath.endsWith("/request-changes") && method === "POST") {
-    const subId = cleanPath.split("/")[3];
-    const sub = (state.submissions || []).find((s: any) => s.id === subId);
-    if (sub) {
-      sub.status = "CHANGES_REQUESTED";
-      sub.adminSummary = body.summary;
-      sub.feedbackItems = sub.feedbackItems || [];
-      sub.feedbackItems.unshift({
-        id: `fb-${Date.now()}`,
-        targetType: body.targetType || "COURSE",
-        severity: "CHANGES_REQUESTED",
-        comment: body.comment || body.summary,
-        isResolved: false,
-      });
-      const course = state.courses.find((c) => c.id === sub.courseId);
-      if (course) course.approvalStatus = "CHANGES_REQUESTED";
-      saveDemoState(state);
-    }
-    return { ok: true } as T;
-  }
-
-  if (cleanPath.startsWith("/admin/approvals/") && cleanPath.endsWith("/reject") && method === "POST") {
-    const subId = cleanPath.split("/")[3];
-    const sub = (state.submissions || []).find((s: any) => s.id === subId);
-    if (sub) {
-      sub.status = "REJECTED";
-      sub.adminSummary = body?.summary || "Rejected";
-      const course = state.courses.find((c) => c.id === sub.courseId);
-      if (course) course.approvalStatus = "REJECTED";
-      state.submissions = (state.submissions || []).filter((s: any) => s.id !== subId);
-      saveDemoState(state);
-    }
-    return { ok: true } as T;
-  }
-
   if (cleanPath === "/admin/access/users" && method === "GET") {
     return {
       users: state.adminUsers.map(({ password: _p, ...u }) => u),
@@ -527,6 +453,418 @@ export function handleDemoAdminRequest<T = any>(
   }
   if (cleanPath === "/admin/profile" && method === "PATCH") {
     return { profile: { ...currentAdmin, ...body } } as T;
+  }
+
+  // ==========================================
+  // V3 ADMIN 6-STEP COURSE BUILDER & PUBLISH
+  // ==========================================
+  if (cleanPath.startsWith("/admin/v3/courses/") && cleanPath.endsWith("/modules/reorder") && method === "POST") {
+    const courseId = cleanPath.split("/")[4];
+    const course = state.courses.find((c) => c.id === courseId);
+    const orderedIds: string[] = body.moduleIds || [];
+    if (course && Array.isArray(course.modules)) {
+      const map = new Map(course.modules.map((m: any) => [m.id, m]));
+      const reordered = orderedIds.map((id, i) => {
+        const m: any = map.get(id);
+        return m ? { ...m, moduleNumber: i + 1 } : null;
+      }).filter(Boolean);
+      const remaining = course.modules.filter((m: any) => !orderedIds.includes(m.id));
+      course.modules = [...reordered, ...remaining].map((m: any, i: number) => ({ ...m, moduleNumber: i + 1 }));
+      saveDemoState(state);
+      return { modules: course.modules } as T;
+    }
+  }
+
+  if (cleanPath.startsWith("/admin/v3/courses/") && cleanPath.endsWith("/modules") && method === "POST") {
+    const courseId = cleanPath.split("/")[4];
+    const course = state.courses.find((c) => c.id === courseId);
+    if (course) {
+      course.modules = course.modules || [];
+      const mod = {
+        id: `mod-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        moduleNumber: course.modules.length + 1,
+        title: body.title || `Module ${course.modules.length + 1}`,
+        durationHours: Number(body.durationHours || 6),
+        summary: body.summary || "Practical module sessions and exercises.",
+        lessons: Array.isArray(body.lessons) ? body.lessons : [],
+      };
+      course.modules.push(mod);
+      saveDemoState(state);
+      return { module: mod } as T;
+    }
+  }
+
+  if (cleanPath.startsWith("/admin/v3/modules/") && cleanPath.endsWith("/lessons") && method === "POST") {
+    const moduleId = cleanPath.split("/")[4];
+    for (const c of state.courses) {
+      const mod = (c.modules || []).find((m: any) => m.id === moduleId);
+      if (mod) {
+        mod.lessons = mod.lessons || [];
+        const lesson = { id: `les-${Date.now()}`, lessonNumber: mod.lessons.length + 1, ...body };
+        mod.lessons.push(lesson);
+        saveDemoState(state);
+        return { lesson } as T;
+      }
+    }
+  }
+
+  if (cleanPath.startsWith("/admin/v3/modules/") && method === "PATCH") {
+    const moduleId = cleanPath.split("/")[4];
+    for (const c of state.courses) {
+      const mod = (c.modules || []).find((m: any) => m.id === moduleId);
+      if (mod) {
+        Object.assign(mod, body);
+        saveDemoState(state);
+        return { module: mod } as T;
+      }
+    }
+  }
+
+  if (cleanPath.startsWith("/admin/v3/modules/") && method === "DELETE") {
+    const moduleId = cleanPath.split("/")[4];
+    for (const c of state.courses) {
+      c.modules = (c.modules || []).filter((m: any) => m.id !== moduleId).map((m: any, i: number) => ({ ...m, moduleNumber: i + 1 }));
+    }
+    saveDemoState(state);
+    return { ok: true } as T;
+  }
+
+  if (cleanPath.startsWith("/admin/v3/lessons/") && method === "PATCH") {
+    const lessonId = cleanPath.split("/")[4];
+    for (const c of state.courses) {
+      for (const m of c.modules || []) {
+        const les = (m.lessons || []).find((l: any) => l.id === lessonId);
+        if (les) {
+          Object.assign(les, body);
+          saveDemoState(state);
+          return { lesson: les } as T;
+        }
+      }
+    }
+  }
+
+  if (cleanPath.startsWith("/admin/v3/lessons/") && method === "DELETE") {
+    const lessonId = cleanPath.split("/")[4];
+    for (const c of state.courses) {
+      for (const m of c.modules || []) {
+        m.lessons = (m.lessons || []).filter((l: any) => l.id !== lessonId);
+      }
+    }
+    saveDemoState(state);
+    return { ok: true } as T;
+  }
+
+  if (cleanPath.startsWith("/admin/v3/courses/") && cleanPath.endsWith("/status") && method === "POST") {
+    const courseId = cleanPath.split("/")[4];
+    const course = state.courses.find((c) => c.id === courseId);
+    if (course) {
+      course.status = body.status || "PUBLISHED";
+      course.approvalStatus = course.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT";
+      saveDemoState(state);
+      return { course } as T;
+    }
+  }
+
+  // ==========================================
+  // V3 DISCOUNTS & OFFERS
+  // ==========================================
+  if (cleanPath === "/admin/v3/discounts" && method === "GET") {
+    return { discounts: state.discounts || [] } as T;
+  }
+  if (cleanPath === "/admin/v3/discounts" && method === "POST") {
+    state.discounts = state.discounts || [];
+    const created = {
+      id: `disc-${Date.now()}`,
+      code: String(body.code || `VL-${Date.now().toString().slice(-4)}`).trim().toUpperCase(),
+      title: body.title || "Promotional Offer",
+      type: body.type || "PERCENTAGE",
+      value: Number(body.value || 10),
+      courseIds: body.courseIds || [],
+      studentId: body.studentId || null,
+      startDate: body.startDate || null,
+      expiryDate: body.expiryDate || null,
+      maxUses: Number(body.maxUses || 100),
+      usedCount: 0,
+      isActive: body.isActive !== false,
+      showBanner: Boolean(body.showBanner),
+      bannerText: body.bannerText || "",
+      createdAt: new Date().toISOString(),
+    };
+    state.discounts.unshift(created);
+    saveDemoState(state);
+    return { discount: created } as T;
+  }
+  if (cleanPath.startsWith("/admin/v3/discounts/") && method === "PATCH") {
+    const id = cleanPath.split("/")[4];
+    const disc = (state.discounts || []).find((d) => d.id === id);
+    if (disc) Object.assign(disc, body);
+    saveDemoState(state);
+    return { discount: disc } as T;
+  }
+  if (cleanPath.startsWith("/admin/v3/discounts/") && method === "DELETE") {
+    const id = cleanPath.split("/")[4];
+    state.discounts = (state.discounts || []).filter((d) => d.id !== id);
+    saveDemoState(state);
+    return { ok: true } as T;
+  }
+
+  // ==========================================
+  // V3 VENDORS & REFERRALS
+  // ==========================================
+  if (cleanPath === "/admin/v3/vendors" && method === "GET") {
+    const vendors = (state.vendors || []).map((v) => ({
+      ...v,
+      referrals: (state.vendorReferrals || []).filter((r) => r.vendorId === v.id),
+    }));
+    return { vendors } as T;
+  }
+  if (cleanPath === "/admin/v3/vendors" && method === "POST") {
+    state.vendors = state.vendors || [];
+    const num = String(state.vendors.length + 1).padStart(4, "0");
+    const created = {
+      id: `ven-${Date.now()}`,
+      vendorCode: `VL-VEN-${num}`,
+      name: body.name || "Partner Vendor",
+      email: body.email || "",
+      phone: body.phone || "",
+      referralCode: String(body.referralCode || `VL-VENDOR${num.slice(-2)}`).trim().toUpperCase(),
+      discountPercent: Number(body.discountPercent ?? 10),
+      commissionPercent: Number(body.commissionPercent ?? 10),
+      status: "ACTIVE",
+      createdAt: new Date().toISOString(),
+    };
+    state.vendors.unshift(created);
+    saveDemoState(state);
+    return { vendor: created } as T;
+  }
+  if (cleanPath.startsWith("/admin/v3/vendors/") && cleanPath.endsWith("/assign-student") && method === "POST") {
+    const vendorId = cleanPath.split("/")[4];
+    const stu = state.students.find((s) => s.id === body.studentId || s.referenceId === body.studentReferenceId);
+    if (!stu) throw new Error("Student not found.");
+    state.vendorReferrals = state.vendorReferrals || [];
+    if (state.vendorReferrals.some((r) => r.studentId === stu.id && r.vendorId === vendorId)) {
+      throw new Error("Student is already assigned to this vendor.");
+    }
+    const refId = stu.referenceId || `VL-REF-${stu.studentCode.slice(-4)}`;
+    stu.vendorId = vendorId;
+    stu.referenceId = refId;
+    const referral = {
+      id: `vref-${Date.now()}`,
+      vendorId,
+      studentId: stu.id,
+      studentReferenceId: refId,
+      courseId: body.courseId || null,
+      enrollmentId: null,
+      discountAmount: 0,
+      commissionAmount: 0,
+      status: "PENDING",
+      referredAt: new Date().toISOString(),
+    };
+    state.vendorReferrals.unshift(referral);
+    saveDemoState(state);
+    return { referral } as T;
+  }
+  if (cleanPath.startsWith("/admin/v3/vendors/") && method === "PATCH") {
+    const id = cleanPath.split("/")[4];
+    const v = (state.vendors || []).find((x) => x.id === id);
+    if (v) Object.assign(v, body);
+    saveDemoState(state);
+    return { vendor: v } as T;
+  }
+  if (cleanPath.startsWith("/admin/v3/vendors/") && method === "DELETE") {
+    const id = cleanPath.split("/")[4];
+    state.vendors = (state.vendors || []).filter((x) => x.id !== id);
+    saveDemoState(state);
+    return { ok: true } as T;
+  }
+
+  // ==========================================
+  // V3 TRAINEES, ENQUIRIES, ENROLLMENTS, BATCHES
+  // ==========================================
+  if (cleanPath === "/admin/v3/trainees" && method === "GET") {
+    const trainees = (state.trainees || []).map((t) => {
+      const stu = state.students.find((s) => s.id === t.studentId);
+      const course = state.courses.find((c) => c.id === t.courseId);
+      const batch = state.batches.find((b) => b.id === t.batchId);
+      return {
+        ...t,
+        studentName: stu?.fullName || "Student",
+        studentCode: stu?.studentCode || "",
+        referenceId: stu?.referenceId || "",
+        courseTitle: course?.title || "Course",
+        batchName: batch?.name || "Unassigned",
+      };
+    });
+    return { trainees } as T;
+  }
+  if (cleanPath === "/admin/v3/trainees" && method === "POST") {
+    state.trainees = state.trainees || [];
+    const existing = state.trainees.find(
+      (t) => t.studentId === body.studentId && t.courseId === body.courseId,
+    );
+    if (existing) {
+      Object.assign(existing, body);
+      saveDemoState(state);
+      return { trainee: existing } as T;
+    }
+    const created = {
+      id: `trn-${Date.now()}`,
+      studentId: body.studentId,
+      courseId: body.courseId,
+      batchId: body.batchId || null,
+      attendancePercent: Number(body.attendancePercent ?? 100),
+      completionStatus: body.completionStatus || "IN_PROGRESS",
+      notes: body.notes || "",
+    };
+    state.trainees.unshift(created);
+    saveDemoState(state);
+    return { trainee: created } as T;
+  }
+  if (cleanPath.startsWith("/admin/v3/trainees/") && method === "PATCH") {
+    const id = cleanPath.split("/")[4];
+    const t = (state.trainees || []).find((x) => x.id === id);
+    if (t) Object.assign(t, body);
+    saveDemoState(state);
+    return { trainee: t } as T;
+  }
+
+  if (cleanPath === "/admin/v3/enquiries" && method === "GET") {
+    return { enquiries: state.enquiries || [] } as T;
+  }
+  if (cleanPath === "/admin/v3/enquiries" && method === "POST") {
+    state.enquiries = state.enquiries || [];
+    const course = state.courses.find((c) => c.id === body.courseId);
+    const created = {
+      id: `enq-${Date.now()}`,
+      studentId: body.studentId || null,
+      name: body.name || "Prospective Learner",
+      email: body.email || "",
+      phone: body.phone || "",
+      courseId: body.courseId || null,
+      courseTitle: course?.title || body.courseTitle || "General Enquiry",
+      subject: body.subject || "Course Enquiry",
+      message: body.message || "",
+      status: body.status || "NEW",
+      adminResponse: body.adminResponse || "",
+      internalNote: body.internalNote || "",
+      followUpDate: body.followUpDate || "",
+      createdAt: new Date().toISOString(),
+    };
+    state.enquiries.unshift(created);
+    saveDemoState(state);
+    return { enquiry: created } as T;
+  }
+  if (cleanPath.startsWith("/admin/v3/enquiries/") && cleanPath.endsWith("/convert") && method === "POST") {
+    const id = cleanPath.split("/")[4];
+    const enq = (state.enquiries || []).find((x) => x.id === id);
+    if (enq) {
+      enq.status = "CONVERTED";
+      saveDemoState(state);
+      return { enquiry: enq } as T;
+    }
+  }
+  if (cleanPath.startsWith("/admin/v3/enquiries/") && method === "PATCH") {
+    const id = cleanPath.split("/")[4];
+    const enq = (state.enquiries || []).find((x) => x.id === id);
+    if (enq) Object.assign(enq, body);
+    saveDemoState(state);
+    return { enquiry: enq } as T;
+  }
+  if (cleanPath.startsWith("/admin/v3/enquiries/") && method === "DELETE") {
+    const id = cleanPath.split("/")[4];
+    state.enquiries = (state.enquiries || []).filter((x) => x.id !== id);
+    saveDemoState(state);
+    return { ok: true } as T;
+  }
+
+  if (cleanPath === "/admin/v3/enrollments" && method === "GET") {
+    const enrollments = state.enrollments.map((e) => ({
+      ...e,
+      student: state.students.find((s) => s.id === e.studentId) || null,
+      course: state.courses.find((c) => c.id === e.courseId) || null,
+      batch: state.batches.find((b) => b.id === e.batchId) || null,
+    }));
+    return { enrollments } as T;
+  }
+  if (cleanPath === "/admin/v3/enrollments" && method === "POST") {
+    const course = state.courses.find((c) => c.id === body.courseId);
+    const originalFee = Number(body.originalFee ?? course?.feeAmount ?? 5000);
+    const discountAmount = Number(body.discountAmount ?? 0);
+    const finalFee = Math.max(0, originalFee - discountAmount);
+    const enr = {
+      id: `enr-${Date.now()}`,
+      studentId: body.studentId,
+      courseId: body.courseId,
+      batchId: body.batchId || null,
+      learningMode: body.learningMode || "Classroom (Rajajinagar)",
+      originalFee,
+      discountCode: body.discountCode || null,
+      discountAmount,
+      finalFee,
+      paymentStatus: body.paymentStatus || (finalFee === 0 ? "FREE" : "VERIFIED"),
+      vendorId: body.vendorId || null,
+      referralCode: body.referralCode || null,
+      status: body.status || "ACTIVE",
+      registeredAt: new Date().toISOString(),
+      enrolledAt: new Date().toISOString(),
+    };
+    state.enrollments.unshift(enr);
+    saveDemoState(state);
+    return { enrollment: enr } as T;
+  }
+  if (cleanPath.startsWith("/admin/v3/enrollments/") && method === "PATCH") {
+    const id = cleanPath.split("/")[4];
+    const enr = state.enrollments.find((e) => e.id === id);
+    if (enr) Object.assign(enr, body);
+    saveDemoState(state);
+    return { enrollment: enr } as T;
+  }
+  if (cleanPath.startsWith("/admin/v3/enrollments/") && method === "DELETE") {
+    const id = cleanPath.split("/")[4];
+    state.enrollments = state.enrollments.filter((e) => e.id !== id);
+    saveDemoState(state);
+    return { ok: true } as T;
+  }
+
+  if (cleanPath === "/admin/v3/batches" && method === "GET") {
+    const batches = state.batches.map((b) => ({
+      ...b,
+      course: state.courses.find((c) => c.id === b.courseId) || null,
+      mentor: state.mentors.find((m) => m.id === b.mentorId) || null,
+      enrolledCount: state.enrollments.filter((e) => e.batchId === b.id).length,
+    }));
+    return { batches } as T;
+  }
+  if (cleanPath === "/admin/v3/batches" && method === "POST") {
+    const created = {
+      id: `bat-${Date.now()}`,
+      batchCode: `VLN-BAT-${String(state.batches.length + 1).padStart(3, "0")}`,
+      name: body.name || "New Batch",
+      courseId: body.courseId || state.courses[0]?.id,
+      mentorId: body.mentorId || null,
+      schedule: body.schedule || "Sat & Sun · 10 AM - 1 PM",
+      learningMode: body.learningMode || "Classroom (Rajajinagar)",
+      capacity: Number(body.capacity || 25),
+      startDate: body.startDate || null,
+      expectedEndDate: body.expectedEndDate || null,
+      status: body.status || "UPCOMING",
+    };
+    state.batches.unshift(created);
+    saveDemoState(state);
+    return { batch: created } as T;
+  }
+  if (cleanPath.startsWith("/admin/v3/batches/") && method === "PATCH") {
+    const id = cleanPath.split("/")[4];
+    const b = state.batches.find((x) => x.id === id);
+    if (b) Object.assign(b, body);
+    saveDemoState(state);
+    return { batch: b } as T;
+  }
+  if (cleanPath.startsWith("/admin/v3/batches/") && method === "DELETE") {
+    const id = cleanPath.split("/")[4];
+    state.batches = state.batches.filter((x) => x.id !== id);
+    saveDemoState(state);
+    return { ok: true } as T;
   }
 
   return {} as T;
@@ -588,15 +926,38 @@ export function handleDemoStudentRequest<T = any>(
     );
     if (!course) throw new Error("Course not found");
     const existing = state.enrollments.find(
-      (e) => e.studentId === currentStudent.id && e.courseId === course.id,
+      (e) => e.studentId === currentStudent.id && e.courseId === course.id && e.status !== "CANCELLED",
     );
     if (existing) {
       return {
         alreadyEnrolled: true,
         enrollment: existing,
-        message: `You are already registered for ${course.title}.`,
+        message: `You are already enrolled in ${course.title}.`,
       } as T;
     }
+    const originalFee = Number(course.feeAmount ?? 5000);
+    let discountAmount = 0;
+    let appliedCode: string | null = null;
+    let vendorId: string | null = null;
+    const rawCode = String(body.discountCode || body.referralCode || "").trim().toUpperCase();
+    if (rawCode) {
+      const disc = (state.discounts || []).find((d) => d.code === rawCode && d.isActive);
+      const ven = (state.vendors || []).find((v) => v.referralCode === rawCode && v.status === "ACTIVE");
+      if (disc) {
+        discountAmount =
+          disc.type === "FIXED"
+            ? Math.min(originalFee, Number(disc.value || 0))
+            : Math.round((originalFee * Number(disc.value || 0)) / 100);
+        disc.usedCount = Number(disc.usedCount || 0) + 1;
+        appliedCode = disc.code;
+      } else if (ven) {
+        discountAmount = Math.round((originalFee * Number(ven.discountPercent || 0)) / 100);
+        vendorId = ven.id;
+        appliedCode = ven.referralCode;
+      }
+    }
+    const finalFee = Math.max(0, originalFee - discountAmount);
+    const paymentStatus = finalFee === 0 ? "FREE" : body.paymentVerified ? "VERIFIED" : "PENDING";
     const batch = state.batches.find((b) => b.courseId === course.id) || null;
     const enr = {
       id: `enr-${Date.now()}`,
@@ -604,18 +965,108 @@ export function handleDemoStudentRequest<T = any>(
       courseId: course.id,
       batchId: batch?.id || null,
       batchCode: batch?.batchCode || null,
-      learningMode: "Classroom (Rajajinagar)",
-      status: batch ? "ACTIVE" : "REGISTERED",
+      learningMode: body.learningMode || "Classroom (Rajajinagar)",
+      originalFee,
+      discountCode: appliedCode,
+      discountAmount,
+      finalFee,
+      paymentStatus,
+      vendorId,
+      referralCode: vendorId ? appliedCode : null,
+      status: paymentStatus === "PENDING" ? "REGISTERED" : batch ? "ACTIVE" : "ACTIVE",
       registeredAt: new Date().toISOString(),
       enrolledAt: new Date().toISOString(),
     };
     state.enrollments.unshift(enr);
+    state.trainees = state.trainees || [];
+    if (!state.trainees.some((t) => t.studentId === currentStudent.id && t.courseId === course.id)) {
+      state.trainees.unshift({
+        id: `trn-${Date.now()}`,
+        studentId: currentStudent.id,
+        courseId: course.id,
+        batchId: batch?.id || null,
+        attendancePercent: 100,
+        completionStatus: "IN_PROGRESS",
+        notes: "",
+      });
+    }
+    if (vendorId) {
+      state.vendorReferrals = state.vendorReferrals || [];
+      const ven = (state.vendors || []).find((v) => v.id === vendorId);
+      const stu = state.students.find((s) => s.id === currentStudent.id);
+      state.vendorReferrals.unshift({
+        id: `vref-${Date.now()}`,
+        vendorId,
+        studentId: currentStudent.id,
+        studentReferenceId: stu?.referenceId || `VL-REF-${currentStudent.studentCode?.slice(-4) || "0001"}`,
+        courseId: course.id,
+        enrollmentId: enr.id,
+        discountAmount,
+        commissionAmount: Math.round((finalFee * Number(ven?.commissionPercent || 10)) / 100),
+        status: "CONVERTED",
+        referredAt: new Date().toISOString(),
+      });
+    }
     saveDemoState(state);
     return {
       alreadyEnrolled: false,
       enrollment: enr,
-      message: `Successfully registered for ${course.title}.`,
+      message: `Successfully enrolled in ${course.title}.`,
     } as T;
+  }
+  if (path === "/student/enquiries" && method === "GET") {
+    return {
+      enquiries: (state.enquiries || []).filter((e) => e.studentId === currentStudent?.id),
+    } as T;
+  }
+  if (path === "/student/enquiries" && method === "POST") {
+    if (!currentStudent) throw new Error("Student authentication required");
+    state.enquiries = state.enquiries || [];
+    const course = state.courses.find((c) => c.id === body.courseId);
+    const created = {
+      id: `enq-${Date.now()}`,
+      studentId: currentStudent.id,
+      name: currentStudent.fullName,
+      email: currentStudent.email,
+      phone: currentStudent.phone || "",
+      courseId: body.courseId || null,
+      courseTitle: course?.title || body.courseTitle || "General Enquiry",
+      subject: body.subject || "Course Enquiry",
+      message: body.message || "",
+      status: "NEW",
+      adminResponse: "",
+      createdAt: new Date().toISOString(),
+    };
+    state.enquiries.unshift(created);
+    saveDemoState(state);
+    return { enquiry: created } as T;
+  }
+  if (path === "/student/trainees" && method === "GET") {
+    const myBatchIds = new Set(
+      state.enrollments
+        .filter((e) => e.studentId === currentStudent?.id && e.batchId)
+        .map((e) => e.batchId),
+    );
+    const list = (state.trainees || [])
+      .filter((t) => t.batchId && myBatchIds.has(t.batchId))
+      .map((t) => {
+        const stu = state.students.find((s) => s.id === t.studentId);
+        const batch = state.batches.find((b) => b.id === t.batchId);
+        const mentor = state.mentors.find((m) => m.id === batch?.mentorId);
+        const course = state.courses.find((c) => c.id === t.courseId);
+        // Protect private personal info: never expose email, phone, or password
+        return {
+          id: t.id,
+          studentCode: stu?.studentCode || "",
+          displayName: stu?.fullName || "Learner",
+          courseTitle: course?.title || "",
+          batchName: batch?.name || "",
+          schedule: batch?.schedule || "",
+          mentorName: mentor?.fullName || "VLearnin Faculty",
+          completionStatus: t.completionStatus,
+        };
+      });
+    return { trainees: list } as T;
   }
   if (path === "/student/courses") {
     const list = state.enrollments

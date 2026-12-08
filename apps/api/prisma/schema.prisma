@@ -8,16 +8,7 @@ datasource db {
 }
 
 enum Role {
-  SUPER_ADMIN
   ADMIN
-  CREATOR
-  COURSE_MANAGER
-  STUDENT_MANAGER
-  CONTENT_EDITOR
-  CERTIFICATE_MANAGER
-  BACKUP_MANAGER
-  ACADEMIC_COORDINATOR
-  EDITOR
   STUDENT
 }
 
@@ -143,6 +134,9 @@ model AdminSession {
 model Student {
   id                   String        @id @default(uuid())
   studentCode          String        @unique
+  referenceId          String?       @unique
+  vendorId             String?
+  referralCodeUsed     String?
   fullName             String
   displayName          String?
   email                String?       @unique
@@ -263,6 +257,8 @@ model Course {
   promoVideoUrl          String?
   syllabusPdfUrl         String?
   feeDisplay             String?
+  feeAmount              Int           @default(5000)
+  level                  String        @default("Beginner")
   batchDetails           String?
   startDate              DateTime?
   registrationCloseDate  DateTime?
@@ -431,6 +427,13 @@ model Enrollment {
   batch                  CourseBatch?     @relation(fields: [batchId], references: [id], onDelete: SetNull)
   batchCode              String?
   learningMode           String           @default("Classroom (Rajajinagar)")
+  originalFee            Int              @default(0)
+  discountCode           String?
+  discountAmount         Int              @default(0)
+  finalFee               Int              @default(0)
+  paymentStatus          String           @default("FREE")
+  vendorId               String?
+  referralCode           String?
   status                 EnrollmentStatus @default(REGISTERED)
   registeredAt           DateTime         @default(now())
   enrolledAt             DateTime         @default(now())
@@ -1058,4 +1061,90 @@ model QuizAttempt {
 
   @@index([quizId, studentId])
   @@map("quiz_attempts")
+}
+
+model Discount {
+  id           String    @id @default(uuid())
+  code         String    @unique
+  title        String
+  type         String    @default("PERCENTAGE") // PERCENTAGE | FIXED | EARLY_BIRD | ENROLLMENT | GROUP | VENDOR_REFERRAL | FESTIVAL
+  value        Int       @default(0)
+  courseIds    Json      @default("[]")
+  studentId    String?
+  startDate    DateTime?
+  expiryDate   DateTime?
+  maxUses      Int       @default(100)
+  usedCount    Int       @default(0)
+  isActive     Boolean   @default(true)
+  showBanner   Boolean   @default(false)
+  bannerText   String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([code])
+  @@map("discounts")
+}
+
+model Vendor {
+  id                String   @id @default(uuid())
+  vendorCode        String   @unique
+  name              String
+  email             String?
+  phone             String?
+  referralCode      String   @unique
+  discountPercent   Int      @default(10)
+  commissionPercent Int      @default(10)
+  status            String   @default("ACTIVE")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  referrals         VendorReferral[]
+
+  @@index([referralCode])
+  @@map("vendors")
+}
+
+model VendorReferral {
+  id                 String   @id @default(uuid())
+  vendorId           String
+  vendor             Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  studentId          String
+  studentReferenceId String
+  courseId           String?
+  enrollmentId       String?
+  discountAmount     Int      @default(0)
+  commissionAmount   Int      @default(0)
+  status             String   @default("PENDING") // PENDING | CONVERTED
+  referredAt         DateTime @default(now())
+
+  @@unique([studentId, vendorId])
+  @@index([vendorId])
+  @@map("vendor_referrals")
+}
+
+model TraineeRecord {
+  id                String   @id @default(uuid())
+  studentId         String
+  courseId          String
+  batchId           String?
+  attendancePercent Int      @default(100)
+  completionStatus  String   @default("IN_PROGRESS") // IN_PROGRESS | COMPLETED | DROPPED
+  notes             String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([studentId, courseId])
+  @@index([batchId])
+  @@map("trainee_records")
+}
+
+model SiteDocument {
+  id            String   @id
+  draftJson     Json
+  publishedJson Json
+  versionsJson  Json     @default("[]")
+  updatedAt     DateTime @updatedAt
+  createdAt     DateTime @default(now())
+
+  @@map("site_documents")
 }

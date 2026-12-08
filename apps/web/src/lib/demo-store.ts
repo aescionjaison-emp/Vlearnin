@@ -1,10 +1,13 @@
 "use client";
 
 import { OFFICIAL_CATEGORIES, OFFICIAL_COURSES } from "@vlearnin/shared";
+import { loadPlatformStateFromFirestore, syncPlatformStateToFirestore } from "./firebase-sync";
 
-const STORAGE_KEY = "vlearnin_demo_platform_v1";
+const STORAGE_KEY = "vlearnin_demo_platform_v3";
 const ADMIN_SESSION_KEY = "vlearnin_demo_admin_session";
 const STUDENT_SESSION_KEY = "vlearnin_demo_student_session";
+
+let firestoreSyncTimer: ReturnType<typeof setTimeout> | null = null;
 
 export interface DemoState {
   adminUsers: Array<{
@@ -23,6 +26,9 @@ export interface DemoState {
   students: Array<{
     id: string;
     studentCode: string;
+    referenceId: string;
+    vendorId?: string | null;
+    referralCodeUsed?: string | null;
     fullName: string;
     displayName?: string;
     email: string;
@@ -51,6 +57,11 @@ export interface DemoState {
   courses: Array<any>;
   batches: Array<any>;
   enrollments: Array<any>;
+  trainees: Array<any>;
+  enquiries: Array<any>;
+  discounts: Array<any>;
+  vendors: Array<any>;
+  vendorReferrals: Array<any>;
   certificates: Array<any>;
   certificateTemplates: Array<any>;
   notifications: Array<any>;
@@ -59,7 +70,6 @@ export interface DemoState {
   siteVersions: Array<any>;
   media: Array<any>;
   backups: Array<any>;
-  submissions?: Array<any>;
 }
 
 const ALL_PERMISSIONS = [
@@ -192,7 +202,10 @@ function createInitialState(): DemoState {
   const students = [
     {
       id: "stu-1",
-      studentCode: "VLN-STU-100001",
+      studentCode: "VL-STU-2026-0001",
+      referenceId: "VL-REF-0001",
+      vendorId: "ven-1",
+      referralCodeUsed: "VL-VENDOR01",
       fullName: "Aarav Sharma",
       displayName: "Aarav",
       email: "student@vlearnin.com",
@@ -208,7 +221,10 @@ function createInitialState(): DemoState {
     },
     {
       id: "stu-2",
-      studentCode: "VLN-STU-100002",
+      studentCode: "VL-STU-2026-0002",
+      referenceId: "VL-REF-0002",
+      vendorId: null,
+      referralCodeUsed: null,
       fullName: "Diya Nair",
       displayName: "Diya",
       email: "student2@vlearnin.com",
@@ -232,6 +248,13 @@ function createInitialState(): DemoState {
       batchId: batches[0].id,
       batchCode: batches[0].batchCode,
       learningMode: "Classroom (Rajajinagar)",
+      originalFee: 5000,
+      discountCode: "VLEARNIN20",
+      discountAmount: 1000,
+      finalFee: 4000,
+      paymentStatus: "VERIFIED",
+      vendorId: "ven-1",
+      referralCode: "VL-VENDOR01",
       status: "COMPLETED",
       registeredAt: "2026-04-10T09:00:00Z",
       enrolledAt: "2026-04-10T09:00:00Z",
@@ -243,6 +266,13 @@ function createInitialState(): DemoState {
       batchId: batches[1].id,
       batchCode: batches[1].batchCode,
       learningMode: "Classroom (Rajajinagar)",
+      originalFee: 5000,
+      discountCode: null,
+      discountAmount: 0,
+      finalFee: 5000,
+      paymentStatus: "VERIFIED",
+      vendorId: null,
+      referralCode: null,
       status: "ACTIVE",
       registeredAt: "2026-05-15T09:00:00Z",
       enrolledAt: "2026-05-15T09:00:00Z",
@@ -271,9 +301,9 @@ function createInitialState(): DemoState {
       {
         id: "adm-1",
         email: "admin@vlearnin.com",
-        name: "VLearnin Super Admin",
+        name: "VLearnin Admin",
         password: "Admin@2026",
-        role: "SUPER_ADMIN",
+        role: "ADMIN",
         permissions: ALL_PERMISSIONS,
         accountStatus: "ACTIVE",
         isActive: true,
@@ -281,25 +311,106 @@ function createInitialState(): DemoState {
         lastLoginAt: now,
         createdAt: now,
       },
-      {
-        id: "adm-2",
-        email: "creator@vlearnin.com",
-        name: "VLearnin Content Creator",
-        password: "Creator@2026",
-        role: "COURSE_MANAGER",
-        permissions: CREATOR_PERMISSIONS,
-        accountStatus: "ACTIVE",
-        isActive: true,
-        phone: "+91 70223 37581",
-        lastLoginAt: now,
-        createdAt: now,
-      },
     ],
     students,
     mentors,
-    courses,
+    courses: courses.map((c) => ({ ...c, feeAmount: 5000, level: "Beginner" })),
     batches,
     enrollments,
+    trainees: [
+      {
+        id: "trn-1",
+        studentId: "stu-1",
+        courseId: courses[0].id,
+        batchId: batches[0].id,
+        attendancePercent: 96,
+        completionStatus: "COMPLETED",
+        notes: "Completed capstone with distinction.",
+      },
+      {
+        id: "trn-2",
+        studentId: "stu-1",
+        courseId: courses[1].id,
+        batchId: batches[1].id,
+        attendancePercent: 90,
+        completionStatus: "IN_PROGRESS",
+        notes: "Active batch participant.",
+      },
+      {
+        id: "trn-3",
+        studentId: "stu-2",
+        courseId: courses[1].id,
+        batchId: batches[1].id,
+        attendancePercent: 92,
+        completionStatus: "IN_PROGRESS",
+        notes: "Active batch participant.",
+      },
+    ],
+    enquiries: [
+      {
+        id: "enq-1",
+        studentId: "stu-1",
+        name: "Aarav Sharma",
+        email: "student@vlearnin.com",
+        phone: "+91 99001 12233",
+        courseId: courses[1].id,
+        courseTitle: courses[1].title,
+        subject: "Power BI Batch Timing Inquiry",
+        message: "Are weekend batches available at the Rajajinagar campus?",
+        status: "CONTACTED",
+        adminResponse: "Yes, Saturday & Sunday 10 AM - 1 PM cohorts are open.",
+        internalNote: "Student prefers weekend schedule.",
+        followUpDate: "2026-12-12",
+        createdAt: now,
+      },
+    ],
+    discounts: [
+      {
+        id: "disc-1",
+        code: "VLEARNIN20",
+        title: "Early Bird 20% Certification Offer",
+        type: "PERCENTAGE",
+        value: 20,
+        courseIds: [],
+        studentId: null,
+        startDate: "2026-01-01",
+        expiryDate: "2027-12-31",
+        maxUses: 500,
+        usedCount: 1,
+        isActive: true,
+        showBanner: true,
+        bannerText: "Special Offer: Use code VLEARNIN20 for 20% off your course enrollment!",
+        createdAt: now,
+      },
+    ],
+    vendors: [
+      {
+        id: "ven-1",
+        vendorCode: "VL-VEN-0001",
+        name: "Campus Career Partner",
+        email: "partner@vlearnin.com",
+        phone: "+91 98450 99887",
+        referralCode: "VL-VENDOR01",
+        discountPercent: 15,
+        commissionPercent: 10,
+        status: "ACTIVE",
+        createdAt: now,
+      },
+    ],
+    vendorReferrals: [
+      {
+        id: "vref-1",
+        vendorId: "ven-1",
+        studentId: "stu-1",
+        studentReferenceId: "VL-REF-0001",
+        courseId: courses[0].id,
+        enrollmentId: "enr-1",
+        discountAmount: 1000,
+        commissionAmount: 400,
+        status: "CONVERTED",
+        referredAt: now,
+      },
+    ],
     certificates,
     certificateTemplates: [
       {
@@ -371,7 +482,6 @@ function createInitialState(): DemoState {
       },
     ],
     backups: [],
-    submissions: [],
   };
 }
 
@@ -397,6 +507,38 @@ export function saveDemoState(state: DemoState) {
   } catch {
     // ignore
   }
+  if (firestoreSyncTimer) clearTimeout(firestoreSyncTimer);
+  firestoreSyncTimer = setTimeout(() => {
+    syncPlatformStateToFirestore({
+      courses: state.courses,
+      discounts: state.discounts,
+      vendors: state.vendors,
+      enquiries: state.enquiries,
+      batches: state.batches,
+      trainees: state.trainees,
+    }).catch(() => {});
+  }, 600);
+}
+
+export async function hydrateDemoStateFromFirestore(): Promise<void> {
+  if (typeof window === "undefined") return;
+  const remote = await loadPlatformStateFromFirestore();
+  if (!remote) return;
+  const current = getDemoState();
+  const merged = {
+    ...current,
+    ...(Array.isArray(remote.courses) && remote.courses.length > 0 ? { courses: remote.courses } : {}),
+    ...(Array.isArray(remote.discounts) ? { discounts: remote.discounts } : {}),
+    ...(Array.isArray(remote.vendors) ? { vendors: remote.vendors } : {}),
+    ...(Array.isArray(remote.enquiries) ? { enquiries: remote.enquiries } : {}),
+    ...(Array.isArray(remote.batches) ? { batches: remote.batches } : {}),
+    ...(Array.isArray(remote.trainees) ? { trainees: remote.trainees } : {}),
+  };
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+  } catch {
+    // ignore
+  }
 }
 
 export function shouldUseDemoMode(): boolean {
@@ -415,7 +557,7 @@ export function demoAdminLogin(email: string, password: string) {
     (u) => u.email.toLowerCase() === norm && u.password === password,
   );
   if (!user) {
-    throw new Error("Invalid Admin or Creator email / password.");
+    throw new Error("Invalid Admin email or password.");
   }
   if (!user.isActive || user.accountStatus !== "ACTIVE") {
     throw new Error("Administrator account is suspended.");
@@ -482,15 +624,25 @@ export function demoStudentRegister(input: {
   phone?: string;
   college?: string;
   degree?: string;
+  referralCode?: string;
 }) {
   const state = getDemoState();
   const norm = input.email.trim().toLowerCase();
   if (state.students.some((s) => s.email.toLowerCase() === norm)) {
     throw new Error("An account with this email already exists.");
   }
+  const nextSeq = String(state.students.length + 1).padStart(4, "0");
+  const refCode = input.referralCode?.trim().toUpperCase() || null;
+  const matchedVendor = refCode
+    ? (state.vendors || []).find((v) => v.referralCode?.toUpperCase() === refCode && v.status === "ACTIVE")
+    : null;
+  const referenceId = `VL-REF-${nextSeq}`;
   const created = {
     id: `stu-${Date.now()}`,
-    studentCode: `VLN-STU-${Math.floor(100000 + Math.random() * 900000)}`,
+    studentCode: `VL-STU-2026-${nextSeq}`,
+    referenceId,
+    vendorId: matchedVendor?.id || null,
+    referralCodeUsed: matchedVendor ? matchedVendor.referralCode : null,
     fullName: input.fullName.trim(),
     displayName: input.fullName.trim().split(" ")[0],
     email: norm,
@@ -498,13 +650,28 @@ export function demoStudentRegister(input: {
     phone: input.phone || "",
     city: "Bengaluru",
     qualification: input.degree || "B.Com",
-    collegeName: input.college || "VLearnin Demo Learner",
+    collegeName: input.college || "VLearnin Academy Learner",
     preferredMode: "Classroom (Rajajinagar)",
     accountStatus: "ACTIVE",
     emailVerified: true,
     createdAt: new Date().toISOString(),
   };
   state.students.unshift(created);
+  if (matchedVendor) {
+    state.vendorReferrals = state.vendorReferrals || [];
+    state.vendorReferrals.unshift({
+      id: `vref-${Date.now()}`,
+      vendorId: matchedVendor.id,
+      studentId: created.id,
+      studentReferenceId: referenceId,
+      courseId: null,
+      enrollmentId: null,
+      discountAmount: 0,
+      commissionAmount: 0,
+      status: "PENDING",
+      referredAt: new Date().toISOString(),
+    });
+  }
   saveDemoState(state);
   const { password: _p, ...safe } = created;
   const profile = { ...safe, role: "STUDENT" as const };
@@ -533,6 +700,72 @@ const DEMO_CATEGORY_NAMES: Record<string, string> = {
   "corporate-finance-capital-markets": "Corporate Finance & Capital Markets",
   "digital-marketing-creative-media": "Digital Marketing & Creative Media",
 };
+
+export function validatePublicDiscountOrReferral(
+  rawCode: string,
+  courseId: string,
+  baseFee: number,
+): {
+  valid: boolean;
+  source: "DISCOUNT" | "VENDOR_REFERRAL";
+  code: string;
+  title: string;
+  discountAmount: number;
+  finalFee: number;
+  vendorId?: string;
+} {
+  const code = String(rawCode || "").trim().toUpperCase();
+  if (!code) throw new Error("Enter a discount or referral code.");
+  const state = getDemoState();
+
+  const disc = (state.discounts || []).find((d) => d.code?.toUpperCase() === code);
+  if (disc) {
+    if (!disc.isActive) throw new Error("This offer is inactive.");
+    const now = Date.now();
+    if (disc.startDate && new Date(disc.startDate).getTime() > now) {
+      throw new Error("This offer has not started yet.");
+    }
+    if (disc.expiryDate && new Date(disc.expiryDate).getTime() < now) {
+      throw new Error("This coupon code has expired.");
+    }
+    if (disc.maxUses && Number(disc.usedCount || 0) >= Number(disc.maxUses)) {
+      throw new Error("This coupon has reached its maximum usage limit.");
+    }
+    if (Array.isArray(disc.courseIds) && disc.courseIds.length > 0 && !disc.courseIds.includes(courseId)) {
+      throw new Error("This coupon is not valid for the selected course.");
+    }
+    const discountAmount =
+      disc.type === "FIXED"
+        ? Math.min(baseFee, Number(disc.value || 0))
+        : Math.round((baseFee * Number(disc.value || 0)) / 100);
+    return {
+      valid: true,
+      source: "DISCOUNT",
+      code: disc.code,
+      title: disc.title,
+      discountAmount,
+      finalFee: Math.max(0, baseFee - discountAmount),
+    };
+  }
+
+  const vendor = (state.vendors || []).find(
+    (v) => v.referralCode?.toUpperCase() === code && v.status === "ACTIVE",
+  );
+  if (vendor) {
+    const discountAmount = Math.round((baseFee * Number(vendor.discountPercent || 0)) / 100);
+    return {
+      valid: true,
+      source: "VENDOR_REFERRAL",
+      code: vendor.referralCode,
+      title: `${vendor.name} Referral (${vendor.discountPercent}% Off)`,
+      discountAmount,
+      finalFee: Math.max(0, baseFee - discountAmount),
+      vendorId: vendor.id,
+    };
+  }
+
+  throw new Error("Invalid or expired discount / referral code.");
+}
 
 export function mergePublishedDemoCourses<T extends Record<string, any>>(
   baseCourses: T[],

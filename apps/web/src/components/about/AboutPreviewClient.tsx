@@ -21,7 +21,7 @@ export function AboutPreviewClient({
   const list = [
     {
       key: "vision" as const,
-      eyebrow: "03 — Proof of Concept: Vision",
+      eyebrow: "03 â€” Proof of Concept: Vision",
       heading: "Our Vision",
       body: "Equip students and professionals with practical, job-ready capabilities.",
       alt: "Thoughtful Indian student holding an open academic book and imagining her future",
@@ -29,15 +29,15 @@ export function AboutPreviewClient({
     },
     {
       key: "mission" as const,
-      eyebrow: "04 — Proof of Concept: Mission",
+      eyebrow: "04 â€” Proof of Concept: Mission",
       heading: "Our Mission",
-      body: "Deliver mentor-led 30-hour certifications backed by capstones and QR verification.",
+      body: "Deliver mentor-led industry certifications backed by capstones and QR verification.",
       alt: "Student developing practical laptop skills with mentor guidance",
       manifest: scenes.mission,
     },
     {
       key: "philosophy" as const,
-      eyebrow: "05 — Proof of Concept: Philosophy",
+      eyebrow: "05 â€” Proof of Concept: Philosophy",
       heading: "Our Educational Philosophy",
       body: "Hands-on learning on live datasets, financial models, ad managers, and production tools.",
       alt: "Student reading an open book as knowledge transforms into real-world capability",
@@ -53,7 +53,7 @@ export function AboutPreviewClient({
             Isolated Development Preview (Not Linked in Production Nav)
           </p>
           <h1 className="font-heading text-2xl font-extrabold text-[#10264A] mt-1">
-            Beyond the Classroom V4 — 3-Scene Proof-of-Concept Inspector
+            Beyond the Classroom V4 â€” 3-Scene Proof-of-Concept Inspector
           </h1>
         </div>
 

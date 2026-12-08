@@ -25,14 +25,9 @@ function StudentLoginContent() {
   const [error, setError] = useState("");
 
   const postAuthRedirect = async () => {
-    if (enrollSlug) {
-      try {
-        await enrollInCourse({ courseSlug: enrollSlug });
-        window.location.assign("/student/courses/");
-        return;
-      } catch {
-        // continue
-      }
+    if (enrollSlug && !redirectPath.includes("/courses/")) {
+      window.location.assign(`/courses/${encodeURIComponent(enrollSlug)}/?enroll=1`);
+      return;
     }
     window.location.assign(withTrailingSlash(redirectPath));
   };
@@ -75,7 +70,7 @@ function StudentLoginContent() {
     <AuthSplitLayout
       eyebrow="VLearnin Student Portal"
       title="Welcome Back, Learner"
-      subtitle="Access your enrolled 30-hour programmes, video lessons, assignments, and verified certificates."
+      subtitle="Access your enrolled certification programmes, video lessons, assignments, and verified certificates."
       heroImage="/images/hero-1.jpg"
       heroHeading="The V-Way to Learn, Build & Lead."
       heroDescription="Continue your practical certification journey with mentor-guided lessons, real industry capstones, and employer-verifiable credentials."
@@ -142,7 +137,7 @@ function StudentLoginContent() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+                placeholder="Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢"
                 className="w-full pl-10 pr-4 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm text-[#10264A]"
               />
             </div>
@@ -180,10 +175,10 @@ function StudentLoginContent() {
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[#10264A]">Demo Student Account</span>
-              <span className="text-[11px] font-semibold text-[#2463A6]">Sign in â†’</span>
+              <span className="text-[11px] font-semibold text-[#2463A6]">Sign in Ã¢â€ â€™</span>
             </div>
             <p className="text-[11px] font-mono text-[#526477] mt-0.5">
-              ID: student@vlearnin.com Â· Pass: Student@2026
+              ID: student@vlearnin.com Ã‚Â· Pass: Student@2026
             </p>
           </button>
 
@@ -197,7 +192,7 @@ function StudentLoginContent() {
               }
               className="font-semibold text-[#2463A6] hover:underline"
             >
-              Create Student Account â†’
+              Create Student Account Ã¢â€ â€™
             </Link>
           </div>
         </div>
