@@ -438,7 +438,7 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
                   href="/courses"
                   className="inline-block font-nav text-xs font-bold text-[#2463A6] uppercase pt-1"
                 >
-                  View All Programmes Ã¢â€ â€™
+                  View All Programmes →
                 </Link>
               </div>
             )}

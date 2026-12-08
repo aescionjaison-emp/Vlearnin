@@ -97,7 +97,7 @@ export default function AdminLoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢"
+                placeholder="••••••••"
                 className="w-full pl-10 pr-4 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm text-[#10264A]"
               />
             </div>
@@ -129,10 +129,10 @@ export default function AdminLoginPage() {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-[#10264A]">{acc.label}</span>
-                  <span className="text-[11px] font-semibold text-[#2463A6]">Sign in Ã¢â€ â€™</span>
+                  <span className="text-[11px] font-semibold text-[#2463A6]">Sign in →</span>
                 </div>
                 <p className="text-[11px] font-mono text-[#526477] mt-0.5">
-                  ID: {acc.email} Ã‚Â· Pass: {acc.password}
+                  ID: {acc.email} · Pass: {acc.password}
                 </p>
                 <p className="text-[10px] text-[#718096] mt-0.5">{acc.desc}</p>
               </button>

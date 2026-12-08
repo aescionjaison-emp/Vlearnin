@@ -79,7 +79,7 @@ export function BrandIntroSection() {
                     <EditableDeleteButton
                       path="brandIntro.pillars"
                       index={idx}
-                      label="Ã—"
+                      label="×"
                       className="absolute top-2 right-0 px-1.5 py-0.5 text-[10px]"
                     />
                     <div className="flex items-center gap-2">
@@ -204,7 +204,7 @@ export function BrandIntroSection() {
                   <EditableDeleteButton
                     path="brandIntro.highlights"
                     index={idx}
-                    label="Ã—"
+                    label="×"
                     className="absolute top-0 right-0 px-1.5 py-0.5 text-[10px]"
                   />
                   <span className="mc-counter text-[#10264A] block">

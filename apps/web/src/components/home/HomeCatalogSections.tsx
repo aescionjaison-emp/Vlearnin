@@ -334,7 +334,7 @@ export function HomeCatalogSections({
                         className="text-sm text-[#526477] leading-relaxed"
                       />
                       <p className="text-xs font-nav text-[#526477]">
-                        <strong className="text-[#10264A]">Modes:</strong> {course.learningModes.join(" â€¢ ")}
+                        <strong className="text-[#10264A]">Modes:</strong> {course.learningModes.join(" • ")}
                       </p>
                     </div>
                   </div>
@@ -362,7 +362,7 @@ export function HomeCatalogSections({
                 categorySlug: categories[0]?.slug || "ai-business-intelligence",
                 categoryName: categories[0]?.name || "AI & Business Intelligence",
                 durationHours: 30,
-                durationLabel: "30 Hours (5 Modules Ã— 6 Hours)",
+                durationLabel: "30 Hours (5 Modules × 6 Hours)",
                 idealFor: "Students and working professionals",
                 summary: "Hands-on 30-hour certification track with live projects.",
                 overview: "Practical instructor-led certification programme.",
@@ -493,7 +493,7 @@ export function HomeCatalogSections({
                       }
                       className="font-nav text-xs font-semibold text-[#10264A] hover:text-[#2463A6] hover:underline cursor-pointer"
                     >
-                      Book Free Demo â†’
+                      Book Free Demo →
                     </button>
                   </div>
                 </div>
@@ -568,7 +568,7 @@ export function HomeCatalogSections({
                     <EditableDeleteButton
                       path="advantagesSection.items"
                       index={advIdx}
-                      label="Ã—"
+                      label="×"
                       className="absolute top-2 right-2 z-30 px-1.5 py-0.5 text-[10px]"
                     />
                     <div className="flex items-center justify-between">
@@ -651,7 +651,7 @@ export function HomeCatalogSections({
                     <EditableDeleteButton
                       path="placementSection.stages"
                       index={sIdx}
-                      label="Ã—"
+                      label="×"
                       className="absolute top-2 right-2 px-1.5 py-0.5 text-[10px]"
                     />
                     <div className="flex items-center justify-between">
@@ -731,7 +731,7 @@ export function HomeCatalogSections({
                   <EditableDeleteButton
                     path="academicSection.bullets"
                     index={bIdx}
-                    label="Ã—"
+                    label="×"
                     className="px-1.5 py-0.5 text-[10px] shrink-0"
                   />
                 </div>

@@ -481,7 +481,7 @@ function CoursePlayerContent() {
                                   : "bg-[#FFFBEB] text-[#B45309]"
                               }`}
                             >
-                              Score: {quizResult.score}% ({quizResult.correct}/{quizResult.total}) Â·{" "}
+                              Score: {quizResult.score}% ({quizResult.correct}/{quizResult.total}) ·{" "}
                               {quizResult.passed ? "PASSED" : "TRY AGAIN"}
                             </div>
                           )}
@@ -497,7 +497,7 @@ function CoursePlayerContent() {
                 <div className="px-5 py-4 border-b border-[#E1E6EC] bg-[#FAF9F6]">
                   <h3 className="text-sm font-bold text-[#10264A]">Course Curriculum</h3>
                   <p className="text-[11px] text-[#526477]">
-                    {modules.length} modules Â· {allLessons.length} lessons
+                    {modules.length} modules · {allLessons.length} lessons
                   </p>
                 </div>
                 <div className="divide-y divide-[#E1E6EC]">
@@ -515,7 +515,7 @@ function CoursePlayerContent() {
                               Module {m.moduleNumber}: {m.title}
                             </p>
                             <p className="text-[11px] text-[#526477]">
-                              {(m.lessons || []).length} lessons Â· {m.durationHours}h
+                              {(m.lessons || []).length} lessons · {m.durationHours}h
                             </p>
                           </div>
                           <ChevronDown

@@ -178,7 +178,7 @@ function StudentRegisterContent() {
           <div className="pt-3 border-t border-[#E1E6EC] flex items-center justify-between text-xs text-[#526477]">
             <span>Already registered?</span>
             <Link href="/student/login" className="font-semibold text-[#2463A6] hover:underline">
-              Sign in â†’
+              Sign in →
             </Link>
           </div>
         </div>

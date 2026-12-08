@@ -59,7 +59,7 @@ export function AuthSplitLayout({
 
         <div className="relative z-10 flex items-center gap-2 text-xs text-white/70">
           <ShieldCheck className="w-4 h-4 text-[#C49A59]" />
-          <span>VLearnin Academy Â· Bengaluru Â· Practical Certification Platform</span>
+          <span>VLearnin Academy · Bengaluru · Practical Certification Platform</span>
         </div>
       </div>
 

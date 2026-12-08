@@ -196,7 +196,7 @@ export default function StudentCoursesPage() {
                         href="/student/certificates"
                         className="text-xs font-bold text-[#15803D] underline"
                       >
-                        Download PDF Ã¢â€ â€™
+                        Download PDF →
                       </Link>
                     </div>
                   )}

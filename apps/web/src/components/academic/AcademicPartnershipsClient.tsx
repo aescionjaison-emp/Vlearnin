@@ -125,7 +125,7 @@ export function AcademicPartnershipsClient() {
       officialEmail: "",
       phone: "",
       interestedProgrammes: [],
-      estimatedBatchSize: "30â€“50",
+      estimatedBatchSize: "30–50",
       message: "",
       consent: undefined as unknown as true,
       website: "",
