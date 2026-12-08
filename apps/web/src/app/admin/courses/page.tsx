@@ -71,6 +71,20 @@ export default function AdminCoursesPage() {
 
   const [uploading, setUploading] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [assessmentTitle, setAssessmentTitle] = useState("Final Course Assessment");
+  const [passingScore, setPassingScore] = useState(70);
+  const [assessmentPdfUrl, setAssessmentPdfUrl] = useState("");
+  const [assessmentQuestions, setAssessmentQuestions] = useState<
+    Array<{ id: string; prompt: string; options: string[]; correctIndex: number }>
+  >([]);
+  const [newQuestion, setNewQuestion] = useState({
+    prompt: "",
+    optionA: "",
+    optionB: "",
+    optionC: "",
+    optionD: "",
+    correctIndex: 0,
+  });
 
   const loadCourses = async () => {
     try {
@@ -112,6 +126,11 @@ export default function AdminCoursesPage() {
         ...prev,
         moduleId: selected.modules?.[0]?.id || "",
       }));
+      const asmt = (selected as any).assessment;
+      setAssessmentTitle(asmt?.title || `${selected.title} — Final Assessment`);
+      setPassingScore(Number(asmt?.passingScore ?? 70));
+      setAssessmentPdfUrl(asmt?.pdfUrl || "");
+      setAssessmentQuestions(Array.isArray(asmt?.questions) ? asmt.questions : []);
     }
   }, [selected?.id]);
 
@@ -213,6 +232,108 @@ export default function AdminCoursesPage() {
     } finally {
       setUploading(false);
     }
+  };
+
+  const handleAssessmentFileUpload = async (file: File | null) => {
+    if (!file || !selected) return;
+    setUploading(true);
+    try {
+      const lower = file.name.toLowerCase();
+      if (lower.endsWith(".pdf")) {
+        const cloudUrl = await uploadAssetToCloudStorage(file, "images");
+        const finalUrl =
+          cloudUrl ||
+          (await new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ""));
+            reader.readAsDataURL(file);
+          }));
+        setAssessmentPdfUrl(finalUrl);
+        await handleUpdateCourse(
+          {
+            assessment: {
+              title: assessmentTitle,
+              passingScore,
+              pdfUrl: finalUrl,
+              questions: assessmentQuestions,
+            },
+          },
+          `Assessment PDF "${file.name}" uploaded and saved.`,
+        );
+        return;
+      }
+
+      const text = await file.text();
+      let parsed: Array<{ id: string; prompt: string; options: string[]; correctIndex: number }> = [];
+      if (lower.endsWith(".json")) {
+        const raw = JSON.parse(text);
+        const arr = Array.isArray(raw) ? raw : raw.questions || [];
+        parsed = arr
+          .filter((q: any) => q?.prompt && Array.isArray(q?.options) && q.options.length >= 2)
+          .map((q: any, idx: number) => ({
+            id: q.id || `q-${Date.now()}-${idx}`,
+            prompt: String(q.prompt),
+            options: q.options.slice(0, 4).map(String),
+            correctIndex: Number(q.correctIndex ?? 0),
+          }));
+      } else {
+        // CSV: prompt,optionA,optionB,optionC,optionD,correctIndex(1-4 or 0-3)
+        const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        lines.forEach((line, idx) => {
+          if (idx === 0 && line.toLowerCase().startsWith("question")) return;
+          const cols = line.split(",").map((c) => c.trim().replace(/^"|"$/g, ""));
+          if (cols.length >= 4) {
+            const opts = cols.slice(1, 5).filter(Boolean);
+            const rawCorrect = Number(cols[5] ?? 1);
+            const correctIndex = rawCorrect >= 1 && rawCorrect <= opts.length ? rawCorrect - 1 : Math.max(0, Math.min(opts.length - 1, rawCorrect));
+            parsed.push({
+              id: `q-${Date.now()}-${idx}`,
+              prompt: cols[0],
+              options: opts,
+              correctIndex,
+            });
+          }
+        });
+      }
+
+      if (parsed.length === 0) {
+        setFeedback("No valid questions found in file. Use JSON or CSV (Question,OptionA,OptionB,OptionC,OptionD,CorrectNumber).");
+        return;
+      }
+
+      const merged = [...assessmentQuestions, ...parsed];
+      setAssessmentQuestions(merged);
+      await handleUpdateCourse(
+        {
+          assessment: {
+            title: assessmentTitle,
+            passingScore,
+            pdfUrl: assessmentPdfUrl,
+            questions: merged,
+          },
+        },
+        `Uploaded ${parsed.length} assessment question(s) from "${file.name}".`,
+      );
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : "Assessment upload failed");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleSaveAssessment = async () => {
+    if (!selected) return;
+    await handleUpdateCourse(
+      {
+        assessment: {
+          title: assessmentTitle.trim() || `${selected.title} — Final Assessment`,
+          passingScore: Number(passingScore || 70),
+          pdfUrl: assessmentPdfUrl,
+          questions: assessmentQuestions,
+        },
+      },
+      `Assessment saved (${assessmentQuestions.length} question${assessmentQuestions.length === 1 ? "" : "s"}).`,
+    );
   };
 
   const handleAddModule = async (e: React.FormEvent) => {
@@ -599,13 +720,189 @@ export default function AdminCoursesPage() {
                       </div>
                     ))}
                   </div>
+
+                  {/* ASSESSMENT & QUIZ UPLOAD */}
+                  <div className="p-5 rounded-[14px] bg-[#FAF9F6] border border-[#E1E6EC] space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h4 className="text-sm font-bold text-[#10264A]">
+                          Course Assessment &amp; Quiz Upload
+                        </h4>
+                        <p className="text-xs text-[#526477]">
+                          Upload a CSV/JSON question bank, attach an Assessment PDF, or add quiz questions for student certification.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#D8E2EE] bg-white text-xs font-semibold cursor-pointer">
+                          <Upload className="w-3.5 h-3.5 text-[#2463A6]" />
+                          <span>{uploading ? "Uploading..." : "Upload CSV / JSON"}</span>
+                          <input
+                            type="file"
+                            accept=".csv,.json,application/json,text/csv"
+                            className="hidden"
+                            onChange={(e) => handleAssessmentFileUpload(e.target.files?.[0] || null)}
+                          />
+                        </label>
+                        <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#D8E2EE] bg-white text-xs font-semibold cursor-pointer">
+                          <FileText className="w-3.5 h-3.5 text-[#C49A59]" />
+                          <span>Upload Assessment PDF</span>
+                          <input
+                            type="file"
+                            accept="application/pdf"
+                            className="hidden"
+                            onChange={(e) => handleAssessmentFileUpload(e.target.files?.[0] || null)}
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] font-semibold text-[#526477] mb-1">Assessment Title</label>
+                        <input
+                          value={assessmentTitle}
+                          onChange={(e) => setAssessmentTitle(e.target.value)}
+                          placeholder="Final Course Assessment"
+                          className="w-full px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-xs bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#526477] mb-1">Passing Score (%)</label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={100}
+                          value={passingScore}
+                          onChange={(e) => setPassingScore(Number(e.target.value))}
+                          className="w-full px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-xs bg-white"
+                        />
+                      </div>
+                    </div>
+
+                    {assessmentPdfUrl && (
+                      <p className="text-xs text-[#15803D] font-semibold">
+                        ✓ Assessment PDF attached ({assessmentPdfUrl.slice(0, 60)}...)
+                      </p>
+                    )}
+
+                    <div className="p-3.5 rounded-[12px] bg-white border border-[#E1E6EC] space-y-2.5">
+                      <p className="text-xs font-bold text-[#10264A]">Add Question Manually</p>
+                      <input
+                        placeholder="Question prompt *"
+                        value={newQuestion.prompt}
+                        onChange={(e) => setNewQuestion({ ...newQuestion, prompt: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg border border-[#D8E2EE] text-xs"
+                      />
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input
+                          placeholder="Option A *"
+                          value={newQuestion.optionA}
+                          onChange={(e) => setNewQuestion({ ...newQuestion, optionA: e.target.value })}
+                          className="px-3 py-2 rounded-lg border border-[#D8E2EE] text-xs"
+                        />
+                        <input
+                          placeholder="Option B *"
+                          value={newQuestion.optionB}
+                          onChange={(e) => setNewQuestion({ ...newQuestion, optionB: e.target.value })}
+                          className="px-3 py-2 rounded-lg border border-[#D8E2EE] text-xs"
+                        />
+                        <input
+                          placeholder="Option C"
+                          value={newQuestion.optionC}
+                          onChange={(e) => setNewQuestion({ ...newQuestion, optionC: e.target.value })}
+                          className="px-3 py-2 rounded-lg border border-[#D8E2EE] text-xs"
+                        />
+                        <input
+                          placeholder="Option D"
+                          value={newQuestion.optionD}
+                          onChange={(e) => setNewQuestion({ ...newQuestion, optionD: e.target.value })}
+                          className="px-3 py-2 rounded-lg border border-[#D8E2EE] text-xs"
+                        />
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <select
+                          value={newQuestion.correctIndex}
+                          onChange={(e) => setNewQuestion({ ...newQuestion, correctIndex: Number(e.target.value) })}
+                          className="px-3 py-2 rounded-lg border border-[#D8E2EE] text-xs bg-white"
+                        >
+                          <option value={0}>Correct Answer: Option A</option>
+                          <option value={1}>Correct Answer: Option B</option>
+                          <option value={2}>Correct Answer: Option C</option>
+                          <option value={3}>Correct Answer: Option D</option>
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const opts = [newQuestion.optionA, newQuestion.optionB, newQuestion.optionC, newQuestion.optionD]
+                              .map((s) => s.trim())
+                              .filter(Boolean);
+                            if (!newQuestion.prompt.trim() || opts.length < 2) {
+                              setFeedback("Enter a question prompt and at least 2 options.");
+                              return;
+                            }
+                            const nextQ = {
+                              id: `q-${Date.now()}`,
+                              prompt: newQuestion.prompt.trim(),
+                              options: opts,
+                              correctIndex: Math.min(newQuestion.correctIndex, opts.length - 1),
+                            };
+                            setAssessmentQuestions((prev) => [...prev, nextQ]);
+                            setNewQuestion({ prompt: "", optionA: "", optionB: "", optionC: "", optionD: "", correctIndex: 0 });
+                          }}
+                          className="px-3.5 py-2 rounded-lg bg-[#2463A6] text-white text-xs font-semibold cursor-pointer"
+                        >
+                          + Add Question
+                        </button>
+                      </div>
+                    </div>
+
+                    {assessmentQuestions.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-xs font-bold text-[#10264A]">
+                          Uploaded Questions ({assessmentQuestions.length})
+                        </p>
+                        {assessmentQuestions.map((q, idx) => (
+                          <div
+                            key={q.id || idx}
+                            className="p-3 rounded-lg bg-white border border-[#E1E6EC] flex items-start justify-between gap-3 text-xs"
+                          >
+                            <div>
+                              <p className="font-semibold text-[#10264A]">
+                                Q{idx + 1}. {q.prompt}
+                              </p>
+                              <p className="text-[#526477] mt-1">
+                                Answer: <strong className="text-[#15803D]">{q.options[q.correctIndex] || q.options[0]}</strong> ({q.options.length} options)
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setAssessmentQuestions((prev) => prev.filter((_, i) => i !== idx))}
+                              className="p-1.5 text-[#B91C1C] hover:bg-[#FEF2F2] rounded-lg cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={handleSaveAssessment}
+                        className="px-4 py-2.5 rounded-[10px] bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold cursor-pointer"
+                      >
+                        Save Course Assessment
+                      </button>
+                    </div>
+                  </div>
                 </div>
               )}
 
-              {/* STEP 4: LESSONS & VIDEOS */}
+              {/* STEP 4: LESSONS, VIDEOS & ASSESSMENTS */}
               {step === 3 && (
                 <div className="space-y-5">
-                  <h3 className="text-base font-bold text-[#10264A]">Step 4 · Lesson Videos &amp; Study Materials</h3>
+                  <h3 className="text-base font-bold text-[#10264A]">Step 4 · Lesson Videos, Materials &amp; Assessments</h3>
                   <form onSubmit={handleAddLesson} className="p-4 rounded-[12px] bg-[#FAF9F6] border border-[#E1E6EC] space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <select
@@ -718,6 +1015,182 @@ export default function AdminCoursesPage() {
                         </div>
                       </div>
                     ))}
+                  </div>
+
+                  {/* ASSESSMENT & QUIZ UPLOAD */}
+                  <div className="p-5 rounded-[14px] bg-[#FAF9F6] border border-[#E1E6EC] space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h4 className="text-sm font-bold text-[#10264A]">
+                          Course Assessment &amp; Quiz Upload
+                        </h4>
+                        <p className="text-xs text-[#526477]">
+                          Upload a CSV/JSON question bank, attach an Assessment PDF, or add quiz questions for student certification.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#D8E2EE] bg-white text-xs font-semibold cursor-pointer">
+                          <Upload className="w-3.5 h-3.5 text-[#2463A6]" />
+                          <span>{uploading ? "Uploading..." : "Upload CSV / JSON"}</span>
+                          <input
+                            type="file"
+                            accept=".csv,.json,application/json,text/csv"
+                            className="hidden"
+                            onChange={(e) => handleAssessmentFileUpload(e.target.files?.[0] || null)}
+                          />
+                        </label>
+                        <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#D8E2EE] bg-white text-xs font-semibold cursor-pointer">
+                          <FileText className="w-3.5 h-3.5 text-[#C49A59]" />
+                          <span>Upload Assessment PDF</span>
+                          <input
+                            type="file"
+                            accept="application/pdf"
+                            className="hidden"
+                            onChange={(e) => handleAssessmentFileUpload(e.target.files?.[0] || null)}
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] font-semibold text-[#526477] mb-1">Assessment Title</label>
+                        <input
+                          value={assessmentTitle}
+                          onChange={(e) => setAssessmentTitle(e.target.value)}
+                          placeholder="Final Course Assessment"
+                          className="w-full px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-xs bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#526477] mb-1">Passing Score (%)</label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={100}
+                          value={passingScore}
+                          onChange={(e) => setPassingScore(Number(e.target.value))}
+                          className="w-full px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-xs bg-white"
+                        />
+                      </div>
+                    </div>
+
+                    {assessmentPdfUrl && (
+                      <p className="text-xs text-[#15803D] font-semibold">
+                        ✓ Assessment PDF attached ({assessmentPdfUrl.slice(0, 60)}...)
+                      </p>
+                    )}
+
+                    <div className="p-3.5 rounded-[12px] bg-white border border-[#E1E6EC] space-y-2.5">
+                      <p className="text-xs font-bold text-[#10264A]">Add Question Manually</p>
+                      <input
+                        placeholder="Question prompt *"
+                        value={newQuestion.prompt}
+                        onChange={(e) => setNewQuestion({ ...newQuestion, prompt: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg border border-[#D8E2EE] text-xs"
+                      />
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input
+                          placeholder="Option A *"
+                          value={newQuestion.optionA}
+                          onChange={(e) => setNewQuestion({ ...newQuestion, optionA: e.target.value })}
+                          className="px-3 py-2 rounded-lg border border-[#D8E2EE] text-xs"
+                        />
+                        <input
+                          placeholder="Option B *"
+                          value={newQuestion.optionB}
+                          onChange={(e) => setNewQuestion({ ...newQuestion, optionB: e.target.value })}
+                          className="px-3 py-2 rounded-lg border border-[#D8E2EE] text-xs"
+                        />
+                        <input
+                          placeholder="Option C"
+                          value={newQuestion.optionC}
+                          onChange={(e) => setNewQuestion({ ...newQuestion, optionC: e.target.value })}
+                          className="px-3 py-2 rounded-lg border border-[#D8E2EE] text-xs"
+                        />
+                        <input
+                          placeholder="Option D"
+                          value={newQuestion.optionD}
+                          onChange={(e) => setNewQuestion({ ...newQuestion, optionD: e.target.value })}
+                          className="px-3 py-2 rounded-lg border border-[#D8E2EE] text-xs"
+                        />
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <select
+                          value={newQuestion.correctIndex}
+                          onChange={(e) => setNewQuestion({ ...newQuestion, correctIndex: Number(e.target.value) })}
+                          className="px-3 py-2 rounded-lg border border-[#D8E2EE] text-xs bg-white"
+                        >
+                          <option value={0}>Correct Answer: Option A</option>
+                          <option value={1}>Correct Answer: Option B</option>
+                          <option value={2}>Correct Answer: Option C</option>
+                          <option value={3}>Correct Answer: Option D</option>
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const opts = [newQuestion.optionA, newQuestion.optionB, newQuestion.optionC, newQuestion.optionD]
+                              .map((s) => s.trim())
+                              .filter(Boolean);
+                            if (!newQuestion.prompt.trim() || opts.length < 2) {
+                              setFeedback("Enter a question prompt and at least 2 options.");
+                              return;
+                            }
+                            const nextQ = {
+                              id: `q-${Date.now()}`,
+                              prompt: newQuestion.prompt.trim(),
+                              options: opts,
+                              correctIndex: Math.min(newQuestion.correctIndex, opts.length - 1),
+                            };
+                            setAssessmentQuestions((prev) => [...prev, nextQ]);
+                            setNewQuestion({ prompt: "", optionA: "", optionB: "", optionC: "", optionD: "", correctIndex: 0 });
+                          }}
+                          className="px-3.5 py-2 rounded-lg bg-[#2463A6] text-white text-xs font-semibold cursor-pointer"
+                        >
+                          + Add Question
+                        </button>
+                      </div>
+                    </div>
+
+                    {assessmentQuestions.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-xs font-bold text-[#10264A]">
+                          Uploaded Questions ({assessmentQuestions.length})
+                        </p>
+                        {assessmentQuestions.map((q, idx) => (
+                          <div
+                            key={q.id || idx}
+                            className="p-3 rounded-lg bg-white border border-[#E1E6EC] flex items-start justify-between gap-3 text-xs"
+                          >
+                            <div>
+                              <p className="font-semibold text-[#10264A]">
+                                Q{idx + 1}. {q.prompt}
+                              </p>
+                              <p className="text-[#526477] mt-1">
+                                Answer: <strong className="text-[#15803D]">{q.options[q.correctIndex] || q.options[0]}</strong> ({q.options.length} options)
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setAssessmentQuestions((prev) => prev.filter((_, i) => i !== idx))}
+                              className="p-1.5 text-[#B91C1C] hover:bg-[#FEF2F2] rounded-lg cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={handleSaveAssessment}
+                        className="px-4 py-2.5 rounded-[10px] bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold cursor-pointer"
+                      >
+                        Save Course Assessment
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}

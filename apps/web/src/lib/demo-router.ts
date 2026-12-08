@@ -1171,20 +1171,29 @@ export function handleDemoStudentRequest<T = any>(
         },
       ],
       quizzes: [
-        {
-          id: `quiz-${course.id}`,
-          title: `${course.title} — Readiness Assessment`,
-          passingScore: 70,
-          questionsJson: [
-            {
-              id: "q1",
-              prompt: "Which approach best aligns with VLearnin's 30-hour model?",
-              options: ["Theory only", "Applied project + mentorship", "Memorization", "None"],
-              correctIndex: 1,
+        (course as any).assessment?.questions?.length
+          ? {
+              id: `quiz-${course.id}`,
+              title: (course as any).assessment.title || `${course.title} — Final Assessment`,
+              passingScore: Number((course as any).assessment.passingScore ?? 70),
+              pdfUrl: (course as any).assessment.pdfUrl || "",
+              questionsJson: (course as any).assessment.questions,
+              attempts: quizAttempts,
+            }
+          : {
+              id: `quiz-${course.id}`,
+              title: `${course.title} — Readiness Assessment`,
+              passingScore: 70,
+              questionsJson: [
+                {
+                  id: "q1",
+                  prompt: "Which approach best aligns with VLearnin's applied learning model?",
+                  options: ["Theory only", "Applied project + mentorship", "Memorization", "None"],
+                  correctIndex: 1,
+                },
+              ],
+              attempts: quizAttempts,
             },
-          ],
-          attempts: quizAttempts,
-        },
       ],
       certificate:
         state.certificates.find(
@@ -1212,11 +1221,26 @@ export function handleDemoStudentRequest<T = any>(
   if (path.startsWith("/student/quizzes/") && path.endsWith("/submit")) {
     const quizId = path.split("/")[3];
     const courseId = quizId.replace(/^quiz-/, "");
+    const course = state.courses.find((c) => c.id === courseId);
     const answers = body?.answers || {};
-    const selected = answers.q1 ?? answers["0"];
-    const correct = selected === 1 ? 1 : 0;
-    const score = selected === undefined ? 0 : correct === 1 ? 100 : 0;
-    const passed = score >= 70;
+    const customQuestions = (course as any)?.assessment?.questions;
+    let correct = 0;
+    let total = 1;
+    let passingScore = Number((course as any)?.assessment?.passingScore ?? 70);
+
+    if (Array.isArray(customQuestions) && customQuestions.length > 0) {
+      total = customQuestions.length;
+      customQuestions.forEach((q: any, idx: number) => {
+        const chosen = answers[q.id || String(idx)];
+        if (chosen === q.correctIndex) correct += 1;
+      });
+    } else {
+      const selected = answers.q1 ?? answers["0"];
+      correct = selected === 1 ? 1 : 0;
+    }
+
+    const score = Math.round((correct / total) * 100);
+    const passed = score >= passingScore;
     const attempts = ((state as any).demoQuizAttempts =
       (state as any).demoQuizAttempts || []);
     attempts.unshift({
@@ -1229,7 +1253,7 @@ export function handleDemoStudentRequest<T = any>(
       submittedAt: new Date().toISOString(),
     });
     saveDemoState(state);
-    return { score, passed, correct, total: 1 } as T;
+    return { score, passed, correct, total } as T;
   }
   if (path.startsWith("/student/assignments/") && path.endsWith("/submit")) {
     const asgId = path.split("/")[3];
