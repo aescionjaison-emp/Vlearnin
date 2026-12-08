@@ -43,6 +43,15 @@ export default function AdminCoursesPage() {
   const [selectedId, setSelectedId] = useState<string>("");
   const [step, setStep] = useState(0);
   const [newCourseTitle, setNewCourseTitle] = useState("");
+  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    title: "",
+    categoryId: CATEGORIES[0].id,
+    feeAmount: 5000,
+    durationHours: 30,
+    level: "Beginner",
+    summary: "Industry-aligned certification programme with hands-on projects.",
+  });
   const [newModuleTitle, setNewModuleTitle] = useState("");
   const [dragModuleIdx, setDragModuleIdx] = useState<number | null>(null);
 
@@ -134,23 +143,44 @@ export default function AdminCoursesPage() {
     }
   }, [selected?.id]);
 
+  const createCourseRecord = async (payload: {
+    title: string;
+    categoryId: string;
+    feeAmount: number;
+    durationHours: number;
+    level: string;
+    summary: string;
+  }) => {
+    try {
+      const res = await adminFetch<{ course: any }>("/admin/courses", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      setNewCourseTitle("");
+      setCreateModalOpen(false);
+      if (res.course?.id) setSelectedId(res.course.id);
+      setStep(0);
+      setFeedback(`New course "${payload.title}" draft created.`);
+      await loadCourses();
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : "Could not create course.");
+    }
+  };
+
   const handleCreateCourse = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCourseTitle.trim()) return;
-    const res = await adminFetch<{ course: any }>("/admin/courses", {
-      method: "POST",
-      body: JSON.stringify({
-        title: newCourseTitle.trim(),
-        categoryId: CATEGORIES[0].id,
-        summary: "Industry-aligned certification programme with hands-on projects.",
-        feeAmount: 5000,
-        level: "Beginner",
-      }),
+    if (!newCourseTitle.trim()) {
+      setCreateModalOpen(true);
+      return;
+    }
+    await createCourseRecord({
+      title: newCourseTitle.trim(),
+      categoryId: CATEGORIES[0].id,
+      summary: "Industry-aligned certification programme with hands-on projects.",
+      feeAmount: 5000,
+      durationHours: 30,
+      level: "Beginner",
     });
-    setNewCourseTitle("");
-    if (res.course?.id) setSelectedId(res.course.id);
-    setFeedback("New course draft created.");
-    await loadCourses();
   };
 
   const handleUpdateCourse = async (patch: any, msg = "Course updated.") => {
@@ -1273,6 +1303,129 @@ export default function AdminCoursesPage() {
                   </div>
                 </div>
               )}
+            </div>
+          )}
+          {createModalOpen && (
+            <div className="fixed inset-0 z-50 bg-[#10264A]/60 backdrop-blur-xs flex items-center justify-center p-4">
+              <div className="bg-white border border-[#E1E6EC] rounded-[18px] max-w-lg w-full p-6 space-y-4 shadow-2xl">
+                <div className="flex items-center justify-between border-b border-[#E1E6EC] pb-3">
+                  <div>
+                    <h3 className="text-base font-bold text-[#10264A]">Create New Course</h3>
+                    <p className="text-xs text-[#526477]">Add a new certification programme to the 6-step builder.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCreateModalOpen(false)}
+                    className="text-xs text-[#526477] underline cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!createForm.title.trim()) return;
+                    await createCourseRecord({
+                      ...createForm,
+                      title: createForm.title.trim(),
+                    });
+                    setCreateForm({
+                      title: "",
+                      categoryId: CATEGORIES[0].id,
+                      feeAmount: 5000,
+                      durationHours: 30,
+                      level: "Beginner",
+                      summary: "Industry-aligned certification programme with hands-on projects.",
+                    });
+                  }}
+                  className="space-y-3"
+                >
+                  <div>
+                    <label className="block text-xs font-semibold text-[#10264A] mb-1">Course Name *</label>
+                    <input
+                      required
+                      autoFocus
+                      placeholder="e.g. Certified Python & AI Automation"
+                      value={createForm.title}
+                      onChange={(e) => setCreateForm({ ...createForm, title: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#10264A] mb-1">Category</label>
+                      <select
+                        value={createForm.categoryId}
+                        onChange={(e) => setCreateForm({ ...createForm, categoryId: e.target.value })}
+                        className="w-full px-3 py-2.5 rounded-[10px] border border-[#D8E2EE] text-xs bg-white"
+                      >
+                        {CATEGORIES.map((c) => (
+                          <option key={c.id} value={c.id}>{c.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#10264A] mb-1">Course Level</label>
+                      <select
+                        value={createForm.level}
+                        onChange={(e) => setCreateForm({ ...createForm, level: e.target.value })}
+                        className="w-full px-3 py-2.5 rounded-[10px] border border-[#D8E2EE] text-xs bg-white"
+                      >
+                        <option value="Beginner">Beginner</option>
+                        <option value="Intermediate">Intermediate</option>
+                        <option value="Advanced">Advanced</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#10264A] mb-1">Course Fee (₹)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={createForm.feeAmount}
+                        onChange={(e) => setCreateForm({ ...createForm, feeAmount: Number(e.target.value) })}
+                        className="w-full px-3 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#10264A] mb-1">Duration (Hours)</label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={createForm.durationHours}
+                        onChange={(e) => setCreateForm({ ...createForm, durationHours: Number(e.target.value) })}
+                        className="w-full px-3 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#10264A] mb-1">Short Description</label>
+                    <textarea
+                      rows={2}
+                      value={createForm.summary}
+                      onChange={(e) => setCreateForm({ ...createForm, summary: e.target.value })}
+                      className="w-full px-3 py-2 rounded-[10px] border border-[#D8E2EE] text-xs"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setCreateModalOpen(false)}
+                      className="px-4 py-2 rounded-[10px] border border-[#D8E2EE] text-xs font-semibold text-[#526477] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-5 py-2 rounded-[10px] bg-[#17324D] hover:bg-[#10264A] text-white text-xs font-semibold cursor-pointer"
+                    >
+                      Create Course Draft
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
           )}
         </div>
