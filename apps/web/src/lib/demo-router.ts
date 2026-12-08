@@ -8,6 +8,7 @@ import {
   getDemoState,
   getDemoStudentSession,
   saveDemoState,
+  validatePublicDiscountOrReferral,
 } from "./demo-store";
 
 export function handleDemoAdminRequest<T = any>(
@@ -1114,6 +1115,20 @@ export function handleDemoStudentRequest<T = any>(
       (e) => e.id === enrId && e.studentId === currentStudent.id,
     );
     if (!enr) throw new Error("Enrollment record not found.");
+    if (body?.discountCode) {
+      try {
+        const res = validatePublicDiscountOrReferral(
+          body.discountCode,
+          enr.courseId,
+          Number(enr.originalFee ?? 5000),
+        );
+        enr.discountCode = res.code;
+        enr.discountAmount = res.discountAmount;
+        enr.finalFee = res.finalFee;
+      } catch {
+        // ignore invalid optional code
+      }
+    }
     enr.paymentStatus = "VERIFIED";
     enr.status = "ACTIVE";
     enr.enrolledAt = new Date().toISOString();

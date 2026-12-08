@@ -19,6 +19,7 @@ import {
 import { StudentShell, StudentStatusBadge } from "@/components/student/StudentShell";
 import { SmartVideo } from "@/components/SmartVideo";
 import { studentFetch } from "@/lib/student-auth";
+import { validatePublicDiscountOrReferral } from "@/lib/demo-store";
 
 function CoursePlayerContent() {
   const searchParams = useSearchParams();
@@ -37,6 +38,13 @@ function CoursePlayerContent() {
   const [quizResult, setQuizResult] = useState<any>(null);
   const [generatingCert, setGeneratingCert] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [payOpen, setPayOpen] = useState(false);
+  const [payPromoCode, setPayPromoCode] = useState("");
+  const [payPromoApplied, setPayPromoApplied] = useState<{ code: string; title: string; discountAmount: number; finalFee: number } | null>(null);
+  const [payPromoError, setPayPromoError] = useState("");
+  const [payMethod, setPayMethod] = useState("UPI / QR Code");
+  const [payConfirmed, setPayConfirmed] = useState(false);
+  const [payingNow, setPayingNow] = useState(false);
 
   useEffect(() => {
     studentFetch<{ enrollments: any[] }>("/student/courses")
@@ -216,19 +224,161 @@ function CoursePlayerContent() {
                 </div>
 
                 {/* Video / Lesson Viewport */}
-                {paymentLockError ? (
-                  <div className="bg-white border-2 border-[#C49A59] rounded-[16px] p-8 text-center space-y-4">
-                    <Lock className="w-10 h-10 text-[#C49A59] mx-auto" />
-                    <h3 className="text-lg font-bold text-[#10264A]">Course Locked — Fee Payment Required</h3>
-                    <p className="text-sm text-[#526477] max-w-md mx-auto">{paymentLockError}</p>
-                    <Link
-                      href="/student/courses"
-                      className="inline-flex items-center px-5 py-2.5 rounded-[10px] bg-[#17324D] text-white text-xs font-bold"
-                    >
-                      Go to My Courses &amp; Pay Fee →
-                    </Link>
+                {paymentLockError ? (() => {
+                  const lockedEnr = enrollments.find((e) => e.courseId === selectedCourseId) || enrollments[0];
+                  const origFee = Number(lockedEnr?.originalFee ?? lockedEnr?.course?.feeAmount ?? 5000);
+                  const discAmt = payPromoApplied ? payPromoApplied.discountAmount : Number(lockedEnr?.discountAmount ?? 0);
+                  const payableFee = payPromoApplied ? payPromoApplied.finalFee : Math.max(0, Number(lockedEnr?.finalFee ?? origFee) - (payPromoApplied ? 0 : 0));
+
+                  return (
+                  <div className="bg-white border-2 border-[#C49A59] rounded-[16px] p-8 space-y-5">
+                    <div className="text-center space-y-3">
+                      <Lock className="w-10 h-10 text-[#C49A59] mx-auto" />
+                      <h3 className="text-lg font-bold text-[#10264A]">Course Locked — Fee Payment Required</h3>
+                      <p className="text-sm text-[#526477] max-w-md mx-auto">{paymentLockError}</p>
+                      {!payOpen && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPayPromoError("");
+                            setPayConfirmed(false);
+                            setPayOpen(true);
+                          }}
+                          className="inline-flex items-center px-6 py-3 rounded-[10px] bg-[#17324D] hover:bg-[#10264A] text-white text-xs font-bold cursor-pointer"
+                        >
+                          Pay &amp; Unlock the Course
+                        </button>
+                      )}
+                    </div>
+
+                    {payOpen && lockedEnr && (
+                      <div className="max-w-lg mx-auto p-5 rounded-[14px] bg-[#FAF9F6] border border-[#E1E6EC] space-y-4">
+                        <div className="flex items-center justify-between border-b border-[#E1E6EC] pb-3">
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-[#2463A6]">
+                              Course Fee Checkout
+                            </p>
+                            <h4 className="text-sm font-bold text-[#10264A]">
+                              {lockedEnr.course?.title}
+                            </h4>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setPayOpen(false)}
+                            className="text-xs text-[#526477] underline cursor-pointer"
+                          >
+                            Close
+                          </button>
+                        </div>
+
+                        <div className="flex gap-2">
+                          <input
+                            placeholder="Discount or Referral Code (e.g. VLEARNIN20)"
+                            value={payPromoCode}
+                            onChange={(e) => setPayPromoCode(e.target.value.toUpperCase())}
+                            className="flex-1 px-3 py-2 rounded-lg border border-[#D8E2EE] bg-white text-xs font-mono"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPayPromoError("");
+                              try {
+                                const res = validatePublicDiscountOrReferral(payPromoCode, lockedEnr.courseId, origFee);
+                                setPayPromoApplied(res);
+                              } catch (err) {
+                                setPayPromoApplied(null);
+                                setPayPromoError(err instanceof Error ? err.message : "Invalid code");
+                              }
+                            }}
+                            className="px-4 py-2 rounded-lg bg-[#2463A6] text-white text-xs font-semibold cursor-pointer"
+                          >
+                            Apply
+                          </button>
+                        </div>
+                        {payPromoError && <p className="text-xs text-[#B91C1C] font-medium">{payPromoError}</p>}
+                        {payPromoApplied && (
+                          <p className="text-xs text-[#15803D] font-semibold">
+                            Applied: {payPromoApplied.title} (-₹{payPromoApplied.discountAmount.toLocaleString("en-IN")})
+                          </p>
+                        )}
+
+                        <div className="p-3 rounded-lg bg-white border border-[#E1E6EC] text-xs space-y-1">
+                          <div className="flex justify-between">
+                            <span>Original Course Fee</span>
+                            <span>₹{origFee.toLocaleString("en-IN")}</span>
+                          </div>
+                          <div className="flex justify-between text-[#15803D]">
+                            <span>Discount</span>
+                            <span>-₹{discAmt.toLocaleString("en-IN")}</span>
+                          </div>
+                          <div className="flex justify-between font-bold text-sm pt-1 border-t border-[#E1E6EC]">
+                            <span>Final Payable Fee</span>
+                            <span>₹{payableFee.toLocaleString("en-IN")}</span>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold text-[#10264A] mb-1">
+                            Payment Method
+                          </label>
+                          <select
+                            value={payMethod}
+                            onChange={(e) => setPayMethod(e.target.value)}
+                            className="w-full px-3 py-2 rounded-lg border border-[#D8E2EE] bg-white text-xs text-[#10264A]"
+                          >
+                            <option value="UPI / QR Code">UPI / QR Code</option>
+                            <option value="Debit / Credit Card">Debit / Credit Card</option>
+                            <option value="Net Banking">Net Banking</option>
+                          </select>
+                        </div>
+
+                        {payableFee > 0 && (
+                          <label className="flex items-center gap-2 text-xs font-medium text-[#10264A] cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={payConfirmed}
+                              onChange={(e) => setPayConfirmed(e.target.checked)}
+                            />
+                            <span>
+                              I confirm payment of ₹{payableFee.toLocaleString("en-IN")} via {payMethod} to unlock this course.
+                            </span>
+                          </label>
+                        )}
+
+                        <button
+                          type="button"
+                          disabled={payingNow || (payableFee > 0 && !payConfirmed)}
+                          onClick={async () => {
+                            setPayingNow(true);
+                            setFeedback("");
+                            try {
+                              await studentFetch(`/student/enrollments/${lockedEnr.id}/pay`, {
+                                method: "POST",
+                                body: JSON.stringify({
+                                  discountCode: payPromoApplied?.code,
+                                  paymentMethod: payMethod,
+                                }),
+                              });
+                              setPayOpen(false);
+                              const refreshed = await studentFetch<{ enrollments: any[] }>("/student/courses");
+                              setEnrollments(refreshed.enrollments || []);
+                              await loadLearning(selectedCourseId);
+                              setFeedback("Fee payment verified! Your course lessons are now unlocked.");
+                            } catch (err) {
+                              setPayPromoError(err instanceof Error ? err.message : "Payment failed.");
+                            } finally {
+                              setPayingNow(false);
+                            }
+                          }}
+                          className="w-full py-3 rounded-[10px] bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                        >
+                          {payingNow ? "Verifying Payment..." : `Pay ₹${payableFee.toLocaleString("en-IN")} & Unlock Course`}
+                        </button>
+                      </div>
+                    )}
                   </div>
-                ) : (
+                  );
+                })() : (
                 <div className="bg-[#10264A] rounded-[16px] overflow-hidden border border-[#17324D] shadow-sm">
                   {activeLesson?.videoUrl ? (
                     <SmartVideo
