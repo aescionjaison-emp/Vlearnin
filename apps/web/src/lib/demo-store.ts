@@ -636,13 +636,30 @@ export function demoStudentRegister(input: {
   const matchedVendor = refCode
     ? (state.vendors || []).find((v) => v.referralCode?.toUpperCase() === refCode && v.status === "ACTIVE")
     : null;
+  const matchedStudent = refCode && !matchedVendor
+    ? (state.students || []).find(
+        (s) =>
+          s.referenceId?.toUpperCase() === refCode ||
+          s.studentCode?.toUpperCase() === refCode,
+      )
+    : null;
+  if (refCode && !matchedVendor && !matchedStudent) {
+    throw new Error(
+      "Invalid referral code. Enter a valid Student Reference ID (e.g. VL-REF-0001) or Partner Referral Code, or leave it blank.",
+    );
+  }
   const referenceId = `VL-REF-${nextSeq}`;
   const created = {
     id: `stu-${Date.now()}`,
     studentCode: `VL-STU-2026-${nextSeq}`,
     referenceId,
     vendorId: matchedVendor?.id || null,
-    referralCodeUsed: matchedVendor ? matchedVendor.referralCode : null,
+    referredByStudentId: matchedStudent?.id || null,
+    referralCodeUsed: matchedVendor
+      ? matchedVendor.referralCode
+      : matchedStudent
+        ? matchedStudent.referenceId
+        : null,
     fullName: input.fullName.trim(),
     displayName: input.fullName.trim().split(" ")[0],
     email: norm,

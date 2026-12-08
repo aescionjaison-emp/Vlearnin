@@ -20,6 +20,7 @@ function StudentRegisterContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const enrollSlug = searchParams.get("enroll");
+  const refParam = searchParams.get("ref") || "";
 
   const [countryCode, setCountryCode] = useState("+91");
   const [form, setForm] = useState({
@@ -29,6 +30,7 @@ function StudentRegisterContent() {
     college: "",
     degree: "B.Com",
     password: "",
+    referralCode: refParam.toUpperCase(),
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -66,6 +68,7 @@ function StudentRegisterContent() {
         fullName: form.fullName.trim(),
         email: form.email.trim().toLowerCase(),
         phone: `${countryCode} ${form.phone}`,
+        referralCode: form.referralCode.trim().toUpperCase() || undefined,
       });
       if (enrollSlug) {
         window.location.assign(`/courses/${encodeURIComponent(enrollSlug)}/?enroll=1`);
@@ -253,6 +256,21 @@ function StudentRegisterContent() {
                   {passwordChecks.hasSpecial ? "✓" : "•"} 1 special char (@#$)
                 </span>
               </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#10264A] mb-1">
+                Student / Partner Referral Code <span className="font-normal text-[#718096]">(Optional)</span>
+              </label>
+              <input
+                value={form.referralCode}
+                onChange={(e) => setForm({ ...form, referralCode: e.target.value.toUpperCase() })}
+                placeholder="e.g. VL-REF-0001 or VL-VENDOR01"
+                className="w-full px-3 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm font-mono uppercase text-[#10264A]"
+              />
+              <p className="text-[11px] text-[#718096] mt-1">
+                Have another student&apos;s Reference ID? Enter it here to link your referral.
+              </p>
             </div>
 
             <button

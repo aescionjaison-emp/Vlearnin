@@ -118,6 +118,7 @@ export async function registerStudent(input: {
   college?: string;
   degree?: string;
   city?: string;
+  referralCode?: string;
 }) {
   if (shouldUseDemoMode()) {
     return demoStudentRegister(input);

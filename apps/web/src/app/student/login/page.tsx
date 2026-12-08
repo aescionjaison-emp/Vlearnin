@@ -28,11 +28,13 @@ function StudentLoginContent() {
   const searchParams = useSearchParams();
   const redirectPath = searchParams.get("redirect") || "/student/dashboard";
   const enrollSlug = searchParams.get("enroll");
+  const refParam = searchParams.get("ref") || "";
 
   const [mode, setMode] = useState<"login" | "register">("login");
   const [fullName, setFullName] = useState("");
   const [countryCode, setCountryCode] = useState("+91");
   const [phone, setPhone] = useState("");
+  const [referralCode, setReferralCode] = useState(refParam.toUpperCase());
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -90,6 +92,7 @@ function StudentLoginContent() {
           email: email.trim().toLowerCase(),
           password,
           phone: `${countryCode} ${phone}`,
+          referralCode: referralCode.trim().toUpperCase() || undefined,
         });
       } else {
         await loginStudent(email.trim().toLowerCase(), password);
@@ -257,6 +260,18 @@ function StudentLoginContent() {
                     />
                   </div>
                 </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#10264A] mb-1.5">
+                  Student / Partner Referral Code <span className="font-normal text-[#718096]">(Optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={referralCode}
+                  onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                  placeholder="e.g. VL-REF-0001 or VL-VENDOR01"
+                  className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm font-mono uppercase text-[#10264A]"
+                />
               </div>
             </div>
           )}
