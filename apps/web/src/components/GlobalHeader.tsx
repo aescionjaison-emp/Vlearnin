@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { BRAND, OFFICIAL_COURSES } from "@vlearnin/shared";
 import { getDemoState, shouldUseDemoMode } from "@/lib/demo-store";
+import { getStudentMe, logoutStudent } from "@/lib/student-auth";
 import { VlearninLogo } from "./VlearninLogo";
 import { useLeadModal } from "./LeadModalProvider";
 import { useSiteContent } from "./SiteContentProvider";
@@ -31,6 +32,7 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileProgOpen, setMobileProgOpen] = useState(false);
   const [promoBanner, setPromoBanner] = useState<{ code: string; text: string } | null>(null);
+  const [loggedInStudentName, setLoggedInStudentName] = useState<string | null>(null);
   const megaTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -41,6 +43,9 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
         setPromoBanner({ code: activeBanner.code, text: activeBanner.bannerText });
       }
     }
+    getStudentMe()
+      .then((me) => setLoggedInStudentName(me?.student?.fullName || null))
+      .catch(() => setLoggedInStudentName(null));
   }, [pathname]);
 
   const MEGA_COLUMNS = [
@@ -169,12 +174,35 @@ export function GlobalHeader({ forceShow = false }: { forceShow?: boolean }) {
                 <span>Hire From VLearnin</span>
               </Link>
               <span className="text-white/25">|</span>
-              <Link
-                href="/student/login"
-                className="hover:text-[#C49A59] transition-colors font-semibold text-white"
-              >
-                Student Login
-              </Link>
+              {loggedInStudentName ? (
+                <span className="inline-flex items-center gap-2">
+                  <Link
+                    href="/student/dashboard"
+                    className="hover:text-[#C49A59] transition-colors font-semibold text-[#C49A59]"
+                  >
+                    Student Portal
+                  </Link>
+                  <span className="text-white/25">/</span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await logoutStudent();
+                      setLoggedInStudentName(null);
+                      window.location.reload();
+                    }}
+                    className="hover:text-[#C49A59] transition-colors font-semibold text-white cursor-pointer"
+                  >
+                    Logout
+                  </button>
+                </span>
+              ) : (
+                <Link
+                  href="/student/login"
+                  className="hover:text-[#C49A59] transition-colors font-semibold text-white"
+                >
+                  Student Login
+                </Link>
+              )}
             </nav>
           </div>
 

@@ -3,7 +3,7 @@
 import React, { Suspense, useState } from "react";
 import Link, { withTrailingSlash } from "@/components/SafeLink";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Lock, Mail } from "lucide-react";
+import { ArrowRight, Lock, Mail, Phone, User } from "lucide-react";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { AuthSplitLayout } from "@/components/auth/AuthSplitLayout";
 import { auth } from "@/lib/firebase";
@@ -11,6 +11,7 @@ import {
   enrollInCourse,
   loginStudent,
   loginStudentGoogle,
+  registerStudent,
 } from "@/lib/student-auth";
 
 function StudentLoginContent() {
@@ -19,6 +20,9 @@ function StudentLoginContent() {
   const redirectPath = searchParams.get("redirect") || "/student/dashboard";
   const enrollSlug = searchParams.get("enroll");
 
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -37,10 +41,20 @@ function StudentLoginContent() {
     setLoading(true);
     setError("");
     try {
-      await loginStudent(email, password);
+      if (mode === "register") {
+        await registerStudent({ fullName, email, password, phone });
+      } else {
+        await loginStudent(email, password);
+      }
       await postAuthRedirect();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Invalid email or password");
+      setError(
+        err instanceof Error
+          ? err.message
+          : mode === "register"
+            ? "Registration failed"
+            : "Invalid email or password",
+      );
     } finally {
       setLoading(false);
     }
@@ -76,6 +90,37 @@ function StudentLoginContent() {
       heroDescription="Continue your practical certification journey with mentor-guided lessons, real industry capstones, and employer-verifiable credentials."
     >
       <div className="space-y-5">
+        <div className="grid grid-cols-2 gap-2 p-1 rounded-[12px] bg-[#FAF9F6] border border-[#E1E6EC]">
+          <button
+            type="button"
+            onClick={() => {
+              setMode("login");
+              setError("");
+            }}
+            className={`py-2 text-xs font-bold rounded-[9px] transition-colors cursor-pointer ${
+              mode === "login"
+                ? "bg-[#10264A] text-white"
+                : "text-[#526477] hover:text-[#10264A]"
+            }`}
+          >
+            Student Login
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode("register");
+              setError("");
+            }}
+            className={`py-2 text-xs font-bold rounded-[9px] transition-colors cursor-pointer ${
+              mode === "register"
+                ? "bg-[#10264A] text-white"
+                : "text-[#526477] hover:text-[#10264A]"
+            }`}
+          >
+            New Student Register
+          </button>
+        </div>
+
         {error && (
           <div className="p-3.5 rounded-[10px] bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C]">
             {error}
@@ -106,6 +151,42 @@ function StudentLoginContent() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {mode === "register" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-[#10264A] mb-1.5">
+                  Full Name *
+                </label>
+                <div className="relative">
+                  <User className="w-4 h-4 text-[#718096] absolute left-3.5 top-3" />
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Aarav Sharma"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm text-[#10264A]"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#10264A] mb-1.5">
+                  Phone Number
+                </label>
+                <div className="relative">
+                  <Phone className="w-4 h-4 text-[#718096] absolute left-3.5 top-3" />
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+91 98450 00000"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm text-[#10264A]"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
           <div>
             <label className="block text-xs font-semibold text-[#10264A] mb-1.5">
               Student Email Address
@@ -148,7 +229,15 @@ function StudentLoginContent() {
             disabled={loading}
             className="w-full py-3 px-4 rounded-[12px] bg-[#17324D] hover:bg-[#10264A] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
           >
-            <span>{loading ? "Signing in..." : "Sign In to Student Portal"}</span>
+            <span>
+              {loading
+                ? mode === "register"
+                  ? "Creating Account..."
+                  : "Signing in..."
+                : mode === "register"
+                  ? "Create Account & Continue"
+                  : "Sign In to Student Portal"}
+            </span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>

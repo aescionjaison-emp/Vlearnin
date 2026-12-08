@@ -71,6 +71,9 @@ export function CourseDetailClient({
       return;
     }
     setCheckoutOpen(true);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   const handleApplyPromo = () => {
