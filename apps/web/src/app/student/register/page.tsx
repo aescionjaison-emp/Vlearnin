@@ -6,12 +6,22 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, GraduationCap, Lock, Mail, Phone, User } from "lucide-react";
 import { VlearninLogo } from "@/components/VlearninLogo";
 import { enrollInCourse, registerStudent } from "@/lib/student-auth";
+import {
+  COUNTRY_PHONE_RULES,
+  getCountryPhoneRule,
+  getPasswordChecks,
+  sanitizePhoneDigits,
+  validatePhoneByCountry,
+  validateRealEmail,
+  validateStrongPassword,
+} from "@/lib/auth-validation";
 
 function StudentRegisterContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const enrollSlug = searchParams.get("enroll");
 
+  const [countryCode, setCountryCode] = useState("+91");
   const [form, setForm] = useState({
     fullName: "",
     email: "",
@@ -23,12 +33,40 @@ function StudentRegisterContent() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const phoneRule = getCountryPhoneRule(countryCode);
+  const passwordChecks = getPasswordChecks(form.password);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setError("");
+    if (form.fullName.trim().length < 2) {
+      setError("Please enter your full name.");
+      return;
+    }
+    const phoneErr = validatePhoneByCountry(countryCode, form.phone);
+    if (phoneErr) {
+      setError(phoneErr);
+      return;
+    }
+    const emailErr = validateRealEmail(form.email, { isRegister: true });
+    if (emailErr) {
+      setError(emailErr);
+      return;
+    }
+    const passErr = validateStrongPassword(form.password);
+    if (passErr) {
+      setError(passErr);
+      return;
+    }
+
+    setLoading(true);
     try {
-      await registerStudent(form);
+      await registerStudent({
+        ...form,
+        fullName: form.fullName.trim(),
+        email: form.email.trim().toLowerCase(),
+        phone: `${countryCode} ${form.phone}`,
+      });
       if (enrollSlug) {
         window.location.assign(`/courses/${encodeURIComponent(enrollSlug)}/?enroll=1`);
         return;
@@ -81,17 +119,52 @@ function StudentRegisterContent() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#10264A] mb-1">
-                  Phone Number
-                </label>
-                <div className="relative">
-                  <Phone className="w-4 h-4 text-[#718096] absolute left-3 top-3" />
-                  <input
-                    value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    placeholder="+91 98450 00000"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm"
-                  />
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-[#10264A]">
+                    Phone Number *
+                  </label>
+                  <span className="text-[11px] font-medium text-[#526477]">
+                    {form.phone.length}/{phoneRule.maxDigits} ({phoneRule.code})
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <select
+                    aria-label="Country code"
+                    value={countryCode}
+                    onChange={(e) => {
+                      const nextCode = e.target.value;
+                      setCountryCode(nextCode);
+                      setForm((prev) => ({
+                        ...prev,
+                        phone: sanitizePhoneDigits(prev.phone, nextCode),
+                      }));
+                    }}
+                    className="px-2 py-2.5 rounded-[10px] border border-[#D8E2EE] text-xs font-semibold text-[#10264A] bg-white shrink-0"
+                  >
+                    {COUNTRY_PHONE_RULES.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="relative flex-1">
+                    <Phone className="w-4 h-4 text-[#718096] absolute left-3 top-3" />
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      required
+                      value={form.phone}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          phone: sanitizePhoneDigits(e.target.value, countryCode),
+                        })
+                      }
+                      placeholder={phoneRule.placeholder}
+                      className="w-full pl-9 pr-3 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -149,7 +222,7 @@ function StudentRegisterContent() {
 
             <div>
               <label className="block text-xs font-semibold text-[#10264A] mb-1">
-                Password (min 8 characters) *
+                Strong Password *
               </label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-[#718096] absolute left-3 top-3" />
@@ -159,9 +232,26 @@ function StudentRegisterContent() {
                   minLength={8}
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder="Create a strong password"
+                  placeholder="Min 8 chars, upper, lower, number & symbol"
                   className="w-full pl-9 pr-3 py-2.5 rounded-[10px] border border-[#D8E2EE] text-sm"
                 />
+              </div>
+              <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
+                <span className={passwordChecks.minLength ? "text-[#15803D] font-semibold" : "text-[#718096]"}>
+                  {passwordChecks.minLength ? "✓" : "•"} 8+ characters
+                </span>
+                <span className={passwordChecks.hasUpper ? "text-[#15803D] font-semibold" : "text-[#718096]"}>
+                  {passwordChecks.hasUpper ? "✓" : "•"} 1 uppercase (A-Z)
+                </span>
+                <span className={passwordChecks.hasLower ? "text-[#15803D] font-semibold" : "text-[#718096]"}>
+                  {passwordChecks.hasLower ? "✓" : "•"} 1 lowercase (a-z)
+                </span>
+                <span className={passwordChecks.hasNumber ? "text-[#15803D] font-semibold" : "text-[#718096]"}>
+                  {passwordChecks.hasNumber ? "✓" : "•"} 1 number (0-9)
+                </span>
+                <span className={passwordChecks.hasSpecial ? "text-[#15803D] font-semibold" : "text-[#718096]"}>
+                  {passwordChecks.hasSpecial ? "✓" : "•"} 1 special char (@#$)
+                </span>
               </div>
             </div>
 
